@@ -1,0 +1,20 @@
+{
+  "overview": "Shubh School ERP - comprehensive school management system with fee management, attendance, academics, and session tracking.",
+  "features": [
+    "Session sync across all modules",
+    "ESSL biometric attendance with auto-sync",
+    "Old year dues carry-forward with real amounts",
+    "Academic calendar auto-sync to student dashboard",
+    "Enrolled student count by class and section",
+    "Persistent draft data"
+  ],
+  "category": "erp",
+  "tags": [
+    "school",
+    "education",
+    "attendance",
+    "fees",
+    "academics"
+  ],
+  "last_updated": "2026-06-01T10:23:25.666Z"
+}
