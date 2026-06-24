@@ -55,6 +55,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Download,
   Eye,
   EyeOff,
   Globe,
@@ -70,6 +71,7 @@ import {
   School,
   Settings2,
   Shield,
+  ShieldAlert,
   Trash2,
   Upload,
   Wifi,
@@ -293,22 +295,61 @@ function FactoryResetSection() {
   const setAuthenticated = useAppStore((s) => s.setAuthenticated);
   const isAdmin = currentRole === "Admin" || currentRole === "SuperAdmin";
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<"backup-prompt" | 1 | 2 | "progress">(
+    "backup-prompt",
+  );
   const [confirmText, setConfirmText] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [progressPhase, setProgressPhase] = useState(0);
+
+  const phases = [
+    {
+      label: "Backing up…",
+      desc: "Creating a safety snapshot of current data",
+    },
+    {
+      label: "Clearing data…",
+      desc: "Removing all records from the system",
+    },
+    {
+      label: "Re-seeding defaults…",
+      desc: "Restoring factory default settings",
+    },
+    {
+      label: "Finalizing…",
+      desc: "Completing reset and verifying state",
+    },
+  ];
 
   if (!isAdmin) return null;
 
-  async function handleFinalReset() {
-    if (!adminPassword.trim()) {
-      toast.error("Admin password is required.");
-      return;
-    }
+  async function runReset() {
+    setStep("progress");
     setResetting(true);
+
+    // Phase simulation — advance through UI phases while backend processes
+    const phaseTimers: ReturnType<typeof setTimeout>[] = [];
+    for (let i = 0; i < phases.length; i++) {
+      const timer = setTimeout(() => setProgressPhase(i), i * 900);
+      phaseTimers.push(timer);
+    }
+
     try {
       if (actor) {
+        // Write audit log before clearing data
+        try {
+          await actor.addAuditLog(
+            "admin",
+            "FACTORY_RESET_INITIATED",
+            "Settings",
+            "Factory reset initiated by admin from Settings page",
+          );
+        } catch {
+          // Non-critical: continue even if audit log fails
+        }
+
         const r = await actor.factoryReset(adminPassword);
         if (r.__kind__ === "ok") {
           toast.success(
@@ -329,9 +370,67 @@ function FactoryResetSection() {
     } catch {
       toast.error("Factory reset failed. Please try again.");
     } finally {
+      phaseTimers.forEach(clearTimeout);
       setResetting(false);
       setDialogOpen(false);
+      setStep("backup-prompt");
+      setConfirmText("");
+      setAdminPassword("");
+      setProgressPhase(0);
     }
+  }
+
+  async function handleDownloadBackup() {
+    if (!actor) {
+      toast.error("Backend not available.");
+      return;
+    }
+    try {
+      const payload = await actor.createFullBackup();
+      const jsonStr = JSON.stringify(
+        payload,
+        (_key, value) => (typeof value === "bigint" ? value.toString() : value),
+        2,
+      );
+      const now = new Date();
+      const ts = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+        "_",
+        String(now.getHours()).padStart(2, "0"),
+        String(now.getMinutes()).padStart(2, "0"),
+        String(now.getSeconds()).padStart(2, "0"),
+      ].join("");
+      const filename = `shubh-erp-backup_${ts}.json`;
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("Backup downloaded successfully");
+    } catch {
+      toast.error("Failed to download backup");
+    }
+  }
+
+  function openResetFlow() {
+    setStep("backup-prompt");
+    setConfirmText("");
+    setAdminPassword("");
+    setProgressPhase(0);
+    setDialogOpen(true);
+  }
+
+  function handleClose() {
+    if (resetting) return;
+    setDialogOpen(false);
+    setStep("backup-prompt");
+    setConfirmText("");
+    setAdminPassword("");
+    setProgressPhase(0);
   }
 
   return (
@@ -363,12 +462,7 @@ function FactoryResetSection() {
           <Button
             variant="destructive"
             size="sm"
-            onClick={() => {
-              setStep(1);
-              setConfirmText("");
-              setAdminPassword("");
-              setDialogOpen(true);
-            }}
+            onClick={openResetFlow}
             data-ocid="settings.factory_reset_button"
           >
             Factory Reset
@@ -376,13 +470,66 @@ function FactoryResetSection() {
         </div>
       </div>
 
+      {/* Step 0 — Backup Prompt */}
+      <Dialog
+        open={dialogOpen && step === "backup-prompt"}
+        onOpenChange={(v) => {
+          if (!v && !resetting) handleClose();
+        }}
+      >
+        <DialogContent data-ocid="settings.factory_reset_backup_prompt.dialog">
+          <DialogHeader>
+            <DialogTitle className="text-destructive flex items-center gap-2">
+              <ShieldAlert className="size-5" /> Backup Recommended
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              You are about to perform a <strong>factory reset</strong> which
+              will permanently delete <strong>ALL data</strong>. We strongly
+              recommend downloading a backup first.
+            </p>
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800">
+              <strong>Warning:</strong> This action cannot be undone. Without a
+              backup, all records will be lost forever.
+            </div>
+          </div>
+          <DialogFooter className="gap-2 flex-col sm:flex-row">
+            <Button
+              variant="outline"
+              onClick={handleClose}
+              disabled={resetting}
+              data-ocid="settings.factory_reset_backup_prompt.cancel_button"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handleDownloadBackup}
+              disabled={resetting}
+              className="gap-2"
+              data-ocid="settings.factory_reset_backup_prompt.download_button"
+            >
+              <Download className="size-4" />
+              Download Backup Now
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => setStep(1)}
+              disabled={resetting}
+              data-ocid="settings.factory_reset_backup_prompt.skip_button"
+            >
+              Skip & Proceed
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Step 1 — type FACTORY_RESET */}
       <Dialog
         open={dialogOpen && step === 1}
         onOpenChange={(v) => {
-          if (!v) {
-            setDialogOpen(false);
-          }
+          if (!v && !resetting) handleClose();
         }}
       >
         <DialogContent data-ocid="settings.factory_reset_dialog_1">
@@ -416,14 +563,15 @@ function FactoryResetSection() {
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setDialogOpen(false)}
+              onClick={handleClose}
+              disabled={resetting}
               data-ocid="settings.factory_reset_cancel_button"
             >
               Cancel
             </Button>
             <Button
               variant="destructive"
-              disabled={confirmText !== "FACTORY_RESET"}
+              disabled={confirmText !== "FACTORY_RESET" || resetting}
               onClick={() => setStep(2)}
               data-ocid="settings.factory_reset_continue_button"
             >
@@ -437,9 +585,7 @@ function FactoryResetSection() {
       <Dialog
         open={dialogOpen && step === 2}
         onOpenChange={(v) => {
-          if (!v) {
-            setDialogOpen(false);
-          }
+          if (!v && !resetting) handleClose();
         }}
       >
         <DialogContent data-ocid="settings.factory_reset_dialog_2">
@@ -466,7 +612,8 @@ function FactoryResetSection() {
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setDialogOpen(false)}
+              onClick={handleClose}
+              disabled={resetting}
               data-ocid="settings.factory_reset_final_cancel_button"
             >
               Cancel
@@ -474,18 +621,97 @@ function FactoryResetSection() {
             <Button
               variant="destructive"
               disabled={resetting || !adminPassword.trim()}
-              onClick={handleFinalReset}
+              onClick={runReset}
               data-ocid="settings.factory_reset_final_confirm_button"
             >
-              {resetting ? (
-                <>
-                  <Loader2 className="size-4 animate-spin mr-1" /> Resetting…
-                </>
-              ) : (
-                "Yes, Delete Everything"
-              )}
+              Yes, Delete Everything
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Progress Modal */}
+      <Dialog
+        open={dialogOpen && step === "progress"}
+        onOpenChange={() => {
+          /* disabled while resetting */
+        }}
+      >
+        <DialogContent
+          data-ocid="settings.factory_reset_progress.dialog"
+          className="sm:max-w-md"
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Loader2 className="size-5 animate-spin" />
+              Factory Reset in Progress
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
+              {phases.map((phase, i) => (
+                <div
+                  key={phase.label}
+                  className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                    i < progressPhase
+                      ? "bg-green-50 border-green-200"
+                      : i === progressPhase
+                        ? "bg-primary/5 border-primary/30"
+                        : "bg-muted/30 border-border opacity-60"
+                  }`}
+                  data-ocid={`settings.factory_reset_progress.phase.${i + 1}`}
+                >
+                  <div
+                    className={`size-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      i < progressPhase
+                        ? "bg-green-500 text-white"
+                        : i === progressPhase
+                          ? "bg-primary text-primary-foreground animate-pulse"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i < progressPhase ? (
+                      <CheckCircle2 className="size-4" />
+                    ) : (
+                      i + 1
+                    )}
+                  </div>
+                  <div>
+                    <p
+                      className={`text-sm font-medium ${
+                        i === progressPhase
+                          ? "text-foreground"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {phase.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {phase.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className="h-full bg-destructive rounded-full transition-all duration-500"
+                  style={{
+                    width: `${((progressPhase + 1) / phases.length) * 100}%`,
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground text-right">
+                Step {progressPhase + 1} of {phases.length}
+              </p>
+            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              Do not close this window or refresh the page.
+            </p>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

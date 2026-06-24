@@ -7625,19 +7625,30 @@ actor {
   /// Admin-only: callers must pass the admin password as a guard.
   public shared func factoryReset(adminPassword : Text) : async { #ok : Text; #err : Text } {
     // Verify admin credentials before proceeding
-    switch (appUsers.get("admin")) {
+    let adminPrincipal = switch (appUsers.get("admin")) {
       case null {
         // Admin entry missing; allow reset only with default password
         if (adminPassword != "Admin@123") {
           return #err("Invalid admin credentials")
         };
+        "admin"
       };
       case (?admin) {
         if (admin.passwordHash != AuthLib.doHashPassword(adminPassword)) {
           return #err("Invalid admin credentials")
         };
+        admin.username
       };
     };
+
+    // ── Write audit log BEFORE clearing data ──────────────────────────────
+    AuthLib.addAuditLog(
+      auditLogs,
+      adminPrincipal,
+      "FACTORY_RESET",
+      "settings",
+      "Factory reset initiated by admin: " # adminPrincipal
+    );
 
     // ── Clear all data collections ──────────────────────────────────────────
     sessions.clear();
@@ -7666,7 +7677,6 @@ actor {
     invItems.clear();
     invTransactions.clear();
     userAccounts.clear();
-    auditLogs.clear();
     expenseHeads.clear();
     expenseEntries.clear();
     homework.clear();

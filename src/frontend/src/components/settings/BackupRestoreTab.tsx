@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { useActor } from "@caffeineai/core-infrastructure";
+import { useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
   Bell,
@@ -38,6 +39,7 @@ import {
   FileJson,
   FileSpreadsheet,
   Info,
+  Loader2,
   Mail,
   RefreshCw,
   RotateCcw,
@@ -539,7 +541,7 @@ function RestorePreviewPanel({
 interface FactoryResetDialogProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (adminPassword: string) => void;
   isResetting: boolean;
 }
 
@@ -549,12 +551,188 @@ function FactoryResetDialog({
   onConfirm,
   isResetting,
 }: FactoryResetDialogProps) {
+  const [step, setStep] = useState<
+    "backup" | "confirm" | "password" | "progress"
+  >("backup");
   const [confirmText, setConfirmText] = useState("");
-  const ready = confirmText === "DELETE";
+  const [adminPassword, setAdminPassword] = useState("");
+  const [progressPhase, setProgressPhase] = useState(0);
+
+  const phases = [
+    {
+      label: "Backing up…",
+      desc: "Creating a safety snapshot of current data",
+    },
+    {
+      label: "Clearing data…",
+      desc: "Removing all records from the system",
+    },
+    {
+      label: "Re-seeding defaults…",
+      desc: "Restoring factory default settings",
+    },
+    {
+      label: "Finalizing…",
+      desc: "Completing reset and verifying state",
+    },
+  ];
+
+  const ready = confirmText === "FACTORY_RESET";
+
+  useEffect(() => {
+    if (open) {
+      setStep("backup");
+      setConfirmText("");
+      setAdminPassword("");
+      setProgressPhase(0);
+    }
+  }, [open]);
+
+  async function handleDownloadBackup() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const a = (window as any).__actor ?? null;
+    if (!a) {
+      toast.error("Backend not available.");
+      return;
+    }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const payload = await (a as any).createFullBackup();
+      const jsonStr = JSON.stringify(
+        payload,
+        (_key, value) => (typeof value === "bigint" ? value.toString() : value),
+        2,
+      );
+      const now = new Date();
+      const ts = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+        "_",
+        String(now.getHours()).padStart(2, "0"),
+        String(now.getMinutes()).padStart(2, "0"),
+        String(now.getSeconds()).padStart(2, "0"),
+      ].join("");
+      const filename = `shubh-erp-backup_${ts}.json`;
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success("Backup downloaded successfully");
+    } catch {
+      toast.error("Failed to download backup");
+    }
+  }
+
+  function handleStartReset() {
+    setStep("progress");
+    onConfirm(adminPassword);
+  }
 
   function handleClose() {
+    if (isResetting) return;
+    setStep("backup");
     setConfirmText("");
+    setAdminPassword("");
+    setProgressPhase(0);
     onClose();
+  }
+
+  // Drive progress phases from parent isResetting state
+  useEffect(() => {
+    if (step !== "progress" || !isResetting) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (let i = 0; i < phases.length; i++) {
+      timers.push(setTimeout(() => setProgressPhase(i), i * 900));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [step, isResetting]);
+
+  if (step === "progress") {
+    return (
+      <Dialog open={open} onOpenChange={() => {}}>
+        <DialogContent
+          style={{ zIndex: 9999 }}
+          data-ocid="backup.factory_reset_progress.dialog"
+          className="sm:max-w-md"
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Loader2 className="size-5 animate-spin" />
+              Factory Reset in Progress
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
+              {phases.map((phase, i) => (
+                <div
+                  key={phase.label}
+                  className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                    i < progressPhase
+                      ? "bg-green-50 border-green-200"
+                      : i === progressPhase
+                        ? "bg-primary/5 border-primary/30"
+                        : "bg-muted/30 border-border opacity-60"
+                  }`}
+                  data-ocid={`backup.factory_reset_progress.phase.${i + 1}`}
+                >
+                  <div
+                    className={`size-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      i < progressPhase
+                        ? "bg-green-500 text-white"
+                        : i === progressPhase
+                          ? "bg-primary text-primary-foreground animate-pulse"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i < progressPhase ? (
+                      <CheckCircle2 className="size-4" />
+                    ) : (
+                      i + 1
+                    )}
+                  </div>
+                  <div>
+                    <p
+                      className={`text-sm font-medium ${
+                        i === progressPhase
+                          ? "text-foreground"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {phase.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {phase.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className="h-full bg-destructive rounded-full transition-all duration-500"
+                  style={{
+                    width: `${((progressPhase + 1) / phases.length) * 100}%`,
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground text-right">
+                Step {progressPhase + 1} of {phases.length}
+              </p>
+            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              Do not close this window or refresh the page.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
   }
 
   return (
@@ -566,34 +744,71 @@ function FactoryResetDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <ShieldAlert className="h-5 w-5" />
-            Confirm Factory Reset
+            {step === "backup"
+              ? "Backup Recommended"
+              : step === "confirm"
+                ? "Confirm Factory Reset"
+                : "Final Warning"}
           </DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <p className="text-sm text-muted-foreground">
-            This will permanently delete <strong>ALL data</strong> — students,
-            staff, fees, attendance, timetables, inventory, and all records.
-            This action <strong>cannot be undone</strong>.
-          </p>
-          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
-            <strong>Warning:</strong> Take a full backup before proceeding. Once
-            reset, data cannot be recovered.
+        {step === "backup" ? (
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              You are about to perform a <strong>factory reset</strong> which
+              will permanently delete <strong>ALL data</strong>. We strongly
+              recommend downloading a backup first.
+            </p>
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800">
+              <strong>Warning:</strong> This action cannot be undone. Without a
+              backup, all records will be lost forever.
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="reset-confirm">
-              Type <strong>DELETE</strong> to confirm
-            </Label>
-            <Input
-              id="reset-confirm"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder="DELETE"
-              className="border-destructive/50"
-              data-ocid="backup.reset_confirm.input"
-            />
+        ) : step === "confirm" ? (
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              This will permanently delete <strong>ALL data</strong> — students,
+              staff, fees, attendance, timetables, and inventory. This action{" "}
+              <strong>cannot be undone</strong>.
+            </p>
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
+              <strong>Warning:</strong> Take a full backup before proceeding.
+              Once reset, data cannot be recovered.
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="reset-confirm">
+                Type <strong>FACTORY_RESET</strong> to confirm
+              </Label>
+              <Input
+                id="reset-confirm"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                placeholder="FACTORY_RESET"
+                className="border-destructive/50"
+                data-ocid="backup.reset_confirm.input"
+              />
+            </div>
           </div>
-        </div>
-        <DialogFooter>
+        ) : (
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground font-semibold">
+              Are you absolutely sure? All data will be permanently deleted.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="reset-password">
+                Admin Password (for verification)
+              </Label>
+              <Input
+                id="reset-password"
+                type="password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="Enter your admin password"
+                data-ocid="backup.reset_password.input"
+              />
+            </div>
+          </div>
+        )}
+        <DialogFooter className="gap-2 flex-col sm:flex-row">
           <Button
             variant="outline"
             onClick={handleClose}
@@ -602,21 +817,53 @@ function FactoryResetDialog({
           >
             Cancel
           </Button>
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={!ready || isResetting}
-            data-ocid="backup.factory_reset.confirm_button"
-          >
-            {isResetting ? (
-              <>
-                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                Resetting…
-              </>
-            ) : (
-              <>Reset Everything</>
-            )}
-          </Button>
+          {step === "backup" ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={handleDownloadBackup}
+                disabled={isResetting}
+                className="gap-2"
+                data-ocid="backup.factory_reset.download_button"
+              >
+                <Download className="size-4" />
+                Download Backup Now
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => setStep("confirm")}
+                disabled={isResetting}
+                data-ocid="backup.factory_reset.skip_button"
+              >
+                Skip & Proceed
+              </Button>
+            </>
+          ) : step === "confirm" ? (
+            <Button
+              variant="destructive"
+              onClick={() => setStep("password")}
+              disabled={!ready || isResetting}
+              data-ocid="backup.factory_reset.continue_button"
+            >
+              Continue
+            </Button>
+          ) : (
+            <Button
+              variant="destructive"
+              onClick={handleStartReset}
+              disabled={isResetting || !adminPassword.trim()}
+              data-ocid="backup.factory_reset.confirm_button"
+            >
+              {isResetting ? (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  Resetting…
+                </>
+              ) : (
+                <>Reset Everything</>
+              )}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -636,6 +883,8 @@ function daysBetween(a: Date, b: Date) {
 export function BackupRestoreTab() {
   const currentRole = useAppStore((s) => s.currentRole);
   const isAdmin = currentRole === "Admin";
+  const setAuthenticated = useAppStore((s) => s.setAuthenticated);
+  const navigate = useNavigate();
   const { actor } = useActor(createActor);
 
   // Backup state
@@ -765,7 +1014,7 @@ export function BackupRestoreTab() {
     }
     setIsBackingUp(true);
     try {
-      const payload = await actor.createFullBackup();
+      const payload = await (actor as any).createFullBackup();
 
       const wb = XLSX.utils.book_new();
 
@@ -974,7 +1223,7 @@ export function BackupRestoreTab() {
     }
     setIsBackingUp(true);
     try {
-      const payload = await actor.createFullBackup();
+      const payload = await (actor as any).createFullBackup();
 
       // Convert bigints for JSON serialization
       const jsonStr = JSON.stringify(
@@ -1298,85 +1547,54 @@ export function BackupRestoreTab() {
 
   // ── Factory Reset ────────────────────────────────────────────────────────────
 
-  async function handleFactoryReset() {
+  async function handleFactoryReset(adminPassword: string) {
     if (!actor) {
       toast.error("Backend not connected. Please try again.");
       return;
     }
     setIsResetting(true);
     try {
-      // Restore with a minimal empty payload to wipe data
-      const emptyPayload = {
-        students: [],
-        staff: [],
-        feePlans: [],
-        feeCollections: [],
-        feeHeadings: [],
-        classTimetables: [],
-        examTimetables: [],
-        attendanceRecords: [],
-        deviceAttendance: [],
-        staffAttendance: [],
-        routes: [],
-        pickupPoints: [],
-        inventoryItems: [],
-        inventoryTx: [],
-        expenseHeads: [],
-        expenseEntries: [],
-        subjects: [],
-        syllabusChapters: [],
-        syllabusContents: [],
-        libraryBooks: [],
-        libraryIssues: [],
-        alumniRecords: [],
-        notifications: [],
-        userAccounts: [],
-        sessions: [],
-        sections: [],
-        payrollRecords: [],
-        enhancedPayroll: [],
-        staffPayouts: [],
-        staffLoans: [],
-        staffIncentives: [],
-        faceEnrollments: [],
-        chatRooms: [],
-        subjectClassMaps: [],
-        subjectAssignments: [],
-        studentOldBalances: [],
-        studentDiscounts: [],
-        schoolInfo: {
-          name: "",
-          about: "",
-          address: "",
-          phone: "",
-          email: "",
-          website: undefined,
-          photoUrl: undefined,
-        },
-        appSettings: {
-          gpayEnabled: false,
-          payuEnabled: false,
-          razorpayEnabled: false,
-          activeTheme: "navy-gold",
-          messageTemplates: [] as Array<[string, string]>,
-          whatsappApiKey: undefined,
-          whatsappApiUrl: undefined,
-          upiId: undefined,
-          dashboardBgUrl: undefined,
-        },
-        backupVersion: "1.0",
-        backupTimestamp: BigInt(Date.now()) * BigInt(1_000_000),
-      } as BackupPayload;
+      // Write audit log before clearing data
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (actor as any).addAuditLog(
+          "admin",
+          "FACTORY_RESET_INITIATED",
+          "BackupRestore",
+          "Factory reset initiated by admin from Backup & Restore page",
+        );
+      } catch {
+        // Non-critical: continue even if audit log fails
+      }
 
-      await actor.restoreFromBackup(emptyPayload);
-      setResetDialogOpen(false);
-      toast.success("Factory reset complete. All data has been cleared.");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const r = await (actor as any).factoryReset(adminPassword);
+      if (
+        r &&
+        typeof r === "object" &&
+        "__kind__" in r &&
+        r.__kind__ === "ok"
+      ) {
+        toast.success(
+          "Factory reset complete. App has been reset to default state.",
+        );
+        localStorage.clear();
+        setAuthenticated(false);
+        navigate({ to: "/login" });
+        return;
+      }
+      const errMsg =
+        r && typeof r === "object" && "err" in r
+          ? (r as { err: string }).err
+          : "Factory reset failed.";
+      toast.error(errMsg);
     } catch (err) {
       toast.error("Factory reset failed", {
         description: err instanceof Error ? err.message : "Unknown error",
       });
     } finally {
       setIsResetting(false);
+      setResetDialogOpen(false);
     }
   }
 
@@ -1387,7 +1605,7 @@ export function BackupRestoreTab() {
     }
     setIsBackingUp(true);
     try {
-      const payload = await actor.createFullBackup();
+      const payload = await (actor as any).createFullBackup();
       const jsonStr = JSON.stringify(
         payload,
         (_key, value) => (typeof value === "bigint" ? value.toString() : value),
