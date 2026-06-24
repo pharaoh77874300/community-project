@@ -11,7 +11,9 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 
+import AuditLogPage from "@/pages/AuditLogPage";
 import DriverTrackingPage from "@/pages/DriverTrackingPage";
+import LockedAccountsPage from "@/pages/LockedAccountsPage";
 // ─── Pages (static — small/public, needed immediately) ───────────────────────
 import LoginPage from "@/pages/LoginPage";
 import PublicLandingPage from "@/pages/PublicLandingPage";
@@ -351,6 +353,18 @@ const esslDeviceRoute = createRoute({
   component: EsslDevicePage,
 });
 
+const auditLogsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/audit-logs",
+  component: AuditLogPage,
+});
+
+const lockedAccountsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/locked-accounts",
+  component: LockedAccountsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   publicLandingRoute,
   loginRoute,
@@ -396,6 +410,8 @@ const routeTree = rootRoute.addChildren([
     staffLeaveRoute,
     backupRestoreRoute,
     esslDeviceRoute,
+    auditLogsRoute,
+    lockedAccountsRoute,
   ]),
 ]);
 

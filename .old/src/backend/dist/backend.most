@@ -25,6 +25,7 @@ type AlumniRecord__260726537 =
   };
 type AppUser__460510275 =
   {
+    contactInfo : ?Text;
     id : Nat;
     isActive : Bool;
     passwordHash : Text;
@@ -52,7 +53,7 @@ type AttendanceSession__942265418 =
     sectionId : Text
   };
 type AttendanceStatus__244828072 = {#Absent; #Late; #Leave; #Present};
-type AuditLog__6242273 =
+type AuditLog__834797082 =
   {
     action : Text;
     details : Text;
@@ -62,6 +63,28 @@ type AuditLog__6242273 =
     userId : Text
   };
 type BackupSchedule__293906320 = {#daily; #monthly; #never; #weekly};
+type BlogComment__899827503 =
+  {
+    authorId : Text;
+    authorName : Text;
+    content : Text;
+    createdAt : Int;
+    id : Text;
+    postId : Text;
+    status : CommentStatus__722882473
+  };
+type BlogPost__72627970 =
+  {
+    authorId : Text;
+    authorName : Text;
+    authorRole : Text;
+    content : Text;
+    createdAt : Int;
+    id : Text;
+    status : PostStatus__423738690;
+    title : Text;
+    updatedAt : Int
+  };
 type BookIssueStatus__76396828 = {#Issued; #Overdue; #Returned};
 type BookIssue__951742585 =
   {
@@ -254,6 +277,7 @@ type ClassTimetable__286075045 =
     sessionId : Text;
     updatedAt : Int
   };
+type CommentStatus__722882473 = {#approved; #pending; #rejected};
 type CustomLink__290986566 =
   {isExternal : Bool; linkLabel : Text; order : Nat; url : Text};
 type Data__80296667<K, V> =
@@ -629,6 +653,8 @@ type LegacyCertificateTemplate__472756835 =
     templateType : Text;
     updatedAt : Int
   };
+type LockoutState__801037159 =
+  {failedAttempts : Nat; lastFailedAt : Int; lockedUntil : Int};
 type MCQQuestion__875173548 =
   {
     correctOption : Nat;
@@ -651,12 +677,27 @@ type MessageTemplate__25294160 =
     title : Text;
     updatedAt : Int
   };
+type ModerationActionType__832075319 =
+  {#approve; #delete; #reject; #unpublish};
+type ModerationAction__16390160 =
+  {
+    action : ModerationActionType__832075319;
+    actorId : Text;
+    actorName : Text;
+    id : Text;
+    reason : Text;
+    targetId : Text;
+    targetType : ModerationTargetType__953045757;
+    timestamp : Int
+  };
+type ModerationTargetType__953045757 = {#comment; #post};
 type ModulePermission__906931652 =
   {
     canCreate : Bool;
     canDelete : Bool;
     canEdit : Bool;
     canExport : Bool;
+    canManageBlog : Bool;
     canView : Bool;
     moduleId : Text
   };
@@ -783,6 +824,7 @@ type PickupPoint__743205916 =
     routeId : Text;
     timing : Text
   };
+type PostStatus__423738690 = {#draft; #pending; #published; #unpublished};
 type PromiseDateStatus__505589502 =
   {#fulfilled; #overdue; #pending; #rescheduled};
 type PromiseDate__810136960 =
@@ -1140,6 +1182,8 @@ actor {
   stable MAX_ACTIVITY : Nat;
   stable _msgTemplateMap :
     {var root : Node__1000929467<Text, Text>; var size : Nat__1040412405};
+  stable _smsConfig :
+    {var apiKey : Text; var gatewayUrl : Text; var messageTemplate : Text};
   stable _students :
     {
       var root : Node__1000929467<Text, OldStudent__504866468>;
@@ -1189,7 +1233,7 @@ actor {
     {essl : Bool; face : Bool; qr : Bool; rfid : Bool};
   stable auditLogs :
     {
-      var root : Node__1000929467<Text, AuditLog__6242273>;
+      var root : Node__1000929467<Text, AuditLog__834797082>;
       var size : Nat__1040412405
     };
   stable autoCreatedCredentials :
@@ -1205,6 +1249,21 @@ actor {
       backupSchedule : BackupSchedule__293906320;
       backupTime : Text;
       lastBackupTimestamp : Int
+    };
+  stable blogComments :
+    {
+      var root : Node__1000929467<Text, BlogComment__899827503>;
+      var size : Nat__1040412405
+    };
+  stable blogModerationActions :
+    {
+      var root : Node__1000929467<Text, ModerationAction__16390160>;
+      var size : Nat__1040412405
+    };
+  stable blogPosts :
+    {
+      var root : Node__1000929467<Text, BlogPost__72627970>;
+      var size : Nat__1040412405
     };
   stable bookIssues :
     {
@@ -1451,12 +1510,20 @@ actor {
       var size : Nat__1040412405
     };
   stable leaveIdCounter : {var value : Nat};
+  stable lockoutMap :
+    {
+      var root : Node__1000929467<Text, LockoutState__801037159>;
+      var size : Nat__1040412405
+    };
   stable logIdCounter : {var value : Nat};
   stable moduleSettingsStore :
     {var root : Node__1000929467<Text, Bool>; var size : Nat__1040412405};
   stable msgTemplateStore : {var value : Map__222667396<Text, Text>};
   stable nextAppUserId : {var value : Nat};
   stable nextAppUserIdValue : Nat;
+  stable nextBlogCommentId : {var value : Nat};
+  stable nextBlogModActionId : {var value : Nat};
+  stable nextBlogPostId : {var value : Nat};
   stable nextCertId : {var value : Nat};
   stable nextCertIdValue : Nat;
   stable nextChatMsgId : {var value : Nat};
@@ -1532,10 +1599,15 @@ actor {
       about : Text;
       address : Text;
       email : Text;
+      facebook : ?Text;
+      instagram : ?Text;
+      linkedin : ?Text;
       name : Text;
       phone : Text;
       photoUrl : ?Text;
-      website : ?Text
+      twitter : ?Text;
+      website : ?Text;
+      youtube : ?Text
     };
   stable schoolWorkingDaysConfig : {var value : Nat};
   stable sections :
@@ -1553,8 +1625,6 @@ actor {
       var root : Node__1000929467<Nat, SmartExamTimetable__525512122>;
       var size : Nat__1040412405
     };
-  stable smsConfig :
-    {var apiKey : Text; var gatewayUrl : Text; var messageTemplate : Text};
   stable staff :
     {
       var root : Node__1000929467<Text, Staff__880930854>;

@@ -80,6 +80,7 @@ export interface AppSettingsRow {
 }
 export interface AppUser {
   'id' : bigint,
+  'contactInfo' : [] | [string],
   'username' : string,
   'role' : UserRole,
   'isActive' : boolean,
@@ -203,6 +204,26 @@ export interface BackupSettings {
   'lastBackupTimestamp' : bigint,
   'backupTime' : string,
   'backupGmail' : [] | [string],
+}
+export interface BlogComment {
+  'id' : string,
+  'status' : CommentStatus,
+  'content' : string,
+  'authorId' : string,
+  'createdAt' : bigint,
+  'authorName' : string,
+  'postId' : string,
+}
+export interface BlogPost {
+  'id' : string,
+  'status' : PostStatus,
+  'title' : string,
+  'content' : string,
+  'authorId' : string,
+  'createdAt' : bigint,
+  'authorName' : string,
+  'authorRole' : string,
+  'updatedAt' : bigint,
 }
 export interface Book {
   'id' : string,
@@ -385,6 +406,9 @@ export interface ClassTimetableEntry {
   'periodNumber' : bigint,
   'classLevel' : ClassLevel,
 }
+export type CommentStatus = { 'pending' : null } |
+  { 'approved' : null } |
+  { 'rejected' : null };
 export interface CopyResult {
   'skipped' : bigint,
   'errors' : Array<string>,
@@ -1021,6 +1045,11 @@ export interface InventoryTxRow {
 export type LeaveStatus = { 'Approved' : null } |
   { 'Rejected' : null } |
   { 'Pending' : null };
+export type LoginResult = {
+    'ok' : { 'username' : string, 'userId' : bigint, 'role' : string }
+  } |
+  { 'err' : string } |
+  { 'locked' : { 'message' : string, 'remainingSeconds' : bigint } };
 export interface MCQQuestion {
   'id' : string,
   'marks' : bigint,
@@ -1037,6 +1066,22 @@ export interface MessageTemplate {
   'channel' : string,
   'placeholders' : Array<string>,
 }
+export interface ModerationAction {
+  'id' : string,
+  'action' : ModerationActionType,
+  'actorName' : string,
+  'actorId' : string,
+  'timestamp' : bigint,
+  'targetType' : ModerationTargetType,
+  'targetId' : string,
+  'reason' : string,
+}
+export type ModerationActionType = { 'reject' : null } |
+  { 'approve' : null } |
+  { 'delete' : null } |
+  { 'unpublish' : null };
+export type ModerationTargetType = { 'post' : null } |
+  { 'comment' : null };
 export interface ModulePermission {
   'moduleId' : string,
   'canExport' : boolean,
@@ -1044,6 +1089,7 @@ export interface ModulePermission {
   'canView' : boolean,
   'canDelete' : boolean,
   'canCreate' : boolean,
+  'canManageBlog' : boolean,
 }
 export interface MonthlyFeeTotal {
   'month' : string,
@@ -1111,9 +1157,28 @@ export interface OnlineExamSubmission {
 }
 export interface OtherFee { 'description' : string, 'amount' : bigint }
 export interface OtherFeeRow { 'description' : string, 'amount' : bigint }
+export interface PaginatedAuditLogs {
+  'total' : bigint,
+  'logs' : Array<AuditLog>,
+  'page' : bigint,
+  'pageSize' : bigint,
+}
 export interface PaidLeaveConfig {
   'updatedAt' : bigint,
   'daysPerMonth' : number,
+}
+export interface PasswordPolicy {
+  'requireUppercase' : boolean,
+  'requireSpecial' : boolean,
+  'requireDigit' : boolean,
+  'requireLowercase' : boolean,
+  'minLength' : bigint,
+}
+export interface PasswordStrengthResult {
+  'labelText' : string,
+  'score' : bigint,
+  'passedRules' : Array<string>,
+  'failedRules' : Array<string>,
 }
 export interface PayrollCalculation {
   'month' : bigint,
@@ -1194,6 +1259,10 @@ export interface PickupPointRow {
   'routeId' : string,
   'monthlyFare' : number,
 }
+export type PostStatus = { 'pending' : null } |
+  { 'published' : null } |
+  { 'unpublished' : null } |
+  { 'draft' : null };
 export type PromClassLevel = { 'LKG' : null } |
   { 'UKG' : null } |
   { 'Class10' : null } |
@@ -1347,21 +1416,31 @@ export interface RouteRow {
   'driverName' : string,
 }
 export interface SchoolInfo {
+  'linkedin' : [] | [string],
   'about' : string,
+  'twitter' : [] | [string],
+  'instagram' : [] | [string],
   'name' : string,
   'photoUrl' : [] | [string],
   'email' : string,
   'website' : [] | [string],
+  'facebook' : [] | [string],
   'address' : string,
+  'youtube' : [] | [string],
   'phone' : string,
 }
 export interface SchoolInfoRow {
+  'linkedin' : [] | [string],
   'about' : string,
+  'twitter' : [] | [string],
+  'instagram' : [] | [string],
   'name' : string,
   'photoUrl' : [] | [string],
   'email' : string,
   'website' : [] | [string],
+  'facebook' : [] | [string],
   'address' : string,
+  'youtube' : [] | [string],
   'phone' : string,
 }
 export interface Section {
@@ -1932,7 +2011,8 @@ export interface _SERVICE {
     ],
     AlumniRecord
   >,
-  'addAuditLog' : ActorMethod<[string, string, string, string], AuditLog>,
+  'addAuditLog' : ActorMethod<[string, string, string, string], undefined>,
+  'addAuditLogMain' : ActorMethod<[string, string, string, string], AuditLog>,
   'addBook' : ActorMethod<
     [
       string,
@@ -2132,6 +2212,10 @@ export interface _SERVICE {
     { 'ok' : bigint } |
       { 'err' : string }
   >,
+  /**
+   * / A single part of a subject (e.g. English Part 1, English Part 2).
+   * / Marks are assigned per-part but combined for the final result.
+   */
   'applyGlobalPeriodConfigToAll' : ActorMethod<
     [boolean],
     { 'ok' : string } |
@@ -2217,6 +2301,7 @@ export interface _SERVICE {
     ],
     { 'skipped' : bigint, 'sent' : bigint }
   >,
+  'checkPasswordStrength' : ActorMethod<[string], PasswordStrengthResult>,
   'checkPermission' : ActorMethod<[string, string, string], boolean>,
   /**
    * / Admin confirms a payment by UTR number (for manual GPay / UPI bank transfers).
@@ -2240,6 +2325,7 @@ export interface _SERVICE {
     ChatRoom
   >,
   'createClassTimetable' : ActorMethod<[ClassTimetable], ClassTimetable>,
+  'createComment' : ActorMethod<[string, string, string, string], BlogComment>,
   'createExamTimetable' : ActorMethod<
     [string, string, ClassLevel, Array<ExamScheduleEntry>],
     ExamTimetable
@@ -2273,6 +2359,15 @@ export interface _SERVICE {
       string,
     ],
     OnlineExam
+  >,
+  'createOrUpdateUser' : ActorMethod<
+    [string, string, string, string, boolean, [] | [string]],
+    { 'ok' : bigint } |
+      { 'err' : string }
+  >,
+  'createPost' : ActorMethod<
+    [string, string, string, string, string],
+    BlogPost
   >,
   'createSection' : ActorMethod<
     [ClassLevel, string, [] | [string], [] | [string]],
@@ -2319,6 +2414,7 @@ export interface _SERVICE {
   'deleteCertificateTemplate' : ActorMethod<[string], boolean>,
   'deleteChapter' : ActorMethod<[string], undefined>,
   'deleteClassTimetable' : ActorMethod<[string], boolean>,
+  'deleteComment' : ActorMethod<[string], boolean>,
   'deleteEsslDevice' : ActorMethod<
     [string],
     { 'ok' : string } |
@@ -2345,6 +2441,7 @@ export interface _SERVICE {
   'deleteNotice' : ActorMethod<[bigint], { 'ok' : null } | { 'err' : string }>,
   'deletePayment' : ActorMethod<[string], undefined>,
   'deletePickupPoint' : ActorMethod<[string], undefined>,
+  'deletePost' : ActorMethod<[string, string], boolean>,
   'deletePromiseDate' : ActorMethod<[string], boolean>,
   'deleteRoute' : ActorMethod<[string], undefined>,
   'deleteSection' : ActorMethod<
@@ -2546,7 +2643,14 @@ export interface _SERVICE {
     [string, string],
     AttendanceSummaryToday
   >,
-  'getAuditLogs' : ActorMethod<[[] | [string], bigint], Array<AuditLog>>,
+  'getAuditLogs' : ActorMethod<[], Array<AuditLog>>,
+  'getAuditLogsByAction' : ActorMethod<[string], Array<AuditLog>>,
+  'getAuditLogsByUser' : ActorMethod<[string], Array<AuditLog>>,
+  'getAuditLogsMain' : ActorMethod<[[] | [string], bigint], Array<AuditLog>>,
+  'getAuditLogsPaginated' : ActorMethod<
+    [bigint, bigint, [] | [string], [] | [string], [] | [string]],
+    PaginatedAuditLogs
+  >,
   /**
    * / Returns all auto-created credentials so admin can see username/password/role.
    */
@@ -2630,6 +2734,7 @@ export interface _SERVICE {
   >,
   'getClassTimetableById' : ActorMethod<[string], [] | [ClassTimetable]>,
   'getClassTimetables' : ActorMethod<[[] | [string]], Array<ClassTimetable>>,
+  'getCommentsForPost' : ActorMethod<[string], Array<BlogComment>>,
   /**
    * / Returns the auto-created credentials for a student or staff by entityId.
    * / Pass "par_<studentId>" to get the parent credentials for a student.
@@ -2743,13 +2848,14 @@ export interface _SERVICE {
    */
   'getExamCalendarEntries' : ActorMethod<[string], Array<ExamCalendarEntry>>,
   'getExamConfigs' : ActorMethod<[string, string], Array<ExamConfig>>,
+  /**
+   * / Extended subject view returned by getSubjectsForClass / getSubjectsByMultipleClasses.
+   * / classIds are section-IDs OR ClassLevel text keys assigned to this subject.
+   * / Backward-compatible with Subject — all extra fields have defaults.
+   */
   'getExamDatesForCalendar' : ActorMethod<[], Array<ExamCalendarEntry>>,
   'getExamMarksByClass' : ActorMethod<[string, string], Array<ExamResultV2>>,
   'getExamMarksForClass' : ActorMethod<[string, string], Array<ExamResultV2>>,
-  /**
-   * / Maps subjectId -> array of assigned ClassLevels (for multi-class subjects).
-   * / Stored separately to avoid schema migration on existing Subject records.
-   */
   'getExamResultsByClass' : ActorMethod<
     [string, string, string],
     Array<ExamResultV2>
@@ -2850,6 +2956,16 @@ export interface _SERVICE {
    * / Returns legacy payroll records for a staff member.
    */
   'getLegacyPayrollByStaff' : ActorMethod<[string], Array<PayrollRecord>>,
+  'getLockedAccountsAdmin' : ActorMethod<
+    [string],
+    Array<
+      {
+        'username' : string,
+        'failedAttempts' : bigint,
+        'remainingSeconds' : bigint,
+      }
+    >
+  >,
   'getLoginHints' : ActorMethod<
     [],
     Array<{ 'hint' : string, 'role' : string }>
@@ -2906,7 +3022,12 @@ export interface _SERVICE {
   'getOnlineExams' : ActorMethod<[], Array<OnlineExam>>,
   'getOrCreateActiveSession' : ActorMethod<[], [] | [AcademicSession]>,
   'getOverdueBooks' : ActorMethod<[], Array<BookIssue>>,
+  'getPaginatedAuditLogs' : ActorMethod<
+    [bigint, bigint, [] | [string], [] | [string], [] | [string]],
+    PaginatedAuditLogs
+  >,
   'getPaidLeaveConfig' : ActorMethod<[], PaidLeaveConfig>,
+  'getPasswordPolicy' : ActorMethod<[], PasswordPolicy>,
   'getPaymentsByDate' : ActorMethod<[string], Array<FeePayment>>,
   'getPaymentsByMonth' : ActorMethod<[string], Array<FeePayment>>,
   'getPaymentsByStudent' : ActorMethod<[string], Array<FeePayment>>,
@@ -2948,6 +3069,7 @@ export interface _SERVICE {
    * / Alias — same as getPickupPoints; provided for frontend clarity.
    */
   'getPickupPointsByRoute' : ActorMethod<[string], Array<PickupPoint>>,
+  'getPost' : ActorMethod<[string], [] | [BlogPost]>,
   /**
    * / Return the student's old-balance from the session immediately prior to currentSession.
    * / Looks up studentOldBalances for any entry whose sessionId != currentSession belonging
@@ -2999,10 +3121,6 @@ export interface _SERVICE {
   'getSmartExamTimetables' : ActorMethod<
     [[] | [string]],
     Array<SmartExamTimetable>
-  >,
-  'getSmsGatewayConfig' : ActorMethod<
-    [],
-    { 'messageTemplate' : string, 'gatewayUrl' : string, 'apiKey' : string }
   >,
   'getStaff' : ActorMethod<[], Array<Staff>>,
   'getStaffAttendanceBreakdown' : ActorMethod<[string], StaffAttBreakdown>,
@@ -3329,22 +3447,28 @@ export interface _SERVICE {
   'isFaceEnrolled' : ActorMethod<[string], boolean>,
   'isStaffOnLeave' : ActorMethod<[string, string], boolean>,
   'issueBook' : ActorMethod<[string, string, string, string], BookIssue>,
+  'listComments' : ActorMethod<[], Array<BlogComment>>,
   'listMessageTemplates' : ActorMethod<[], Array<MessageTemplate>>,
+  'listModerationActions' : ActorMethod<[], Array<ModerationAction>>,
   'listOverduePromiseDates' : ActorMethod<[string], Array<PromiseDate>>,
+  'listPosts' : ActorMethod<[], Array<BlogPost>>,
+  'listPostsByAuthor' : ActorMethod<[string], Array<BlogPost>>,
   'listPromiseDates' : ActorMethod<[string], Array<PromiseDate>>,
   'lockPayrollMonth' : ActorMethod<
     [string, bigint, bigint],
     [] | [StaffPayrollRecord]
   >,
+  'loginUser' : ActorMethod<[string, string], LoginResult>,
   /**
    * / Primary login endpoint — performs lazy account creation for Student/Parent/Staff.
    * / Student: username=admNo, password=DOB as ddmmyyyy; Parent: username=mobileNo, password=psmkgs;
-   * / Staff/Teacher/Accountant: username=email(lower), password=mobileNumber; Admin: username=admin, password=admin123.
+   * / Admin: username=admin, password=Admin@123.
    */
-  'loginUser' : ActorMethod<
+  'loginUserMain' : ActorMethod<
     [string, string],
     { 'ok' : { 'username' : string, 'userId' : bigint, 'role' : string } } |
-      { 'err' : string }
+      { 'err' : string } |
+      { 'locked' : { 'message' : string, 'remainingSeconds' : bigint } }
   >,
   /**
    * / Login with lazy auto-create: if the AppUser record doesn't exist yet,
@@ -3356,7 +3480,8 @@ export interface _SERVICE {
   'loginUserWithLookup' : ActorMethod<
     [string, string],
     { 'ok' : { 'username' : string, 'userId' : bigint, 'role' : string } } |
-      { 'err' : string }
+      { 'err' : string } |
+      { 'locked' : { 'message' : string, 'remainingSeconds' : bigint } }
   >,
   'markAttendance' : ActorMethod<
     [
@@ -3408,6 +3533,14 @@ export interface _SERVICE {
   'migrateUsernames' : ActorMethod<
     [],
     { 'fixed' : bigint, 'skipped' : bigint }
+  >,
+  'moderateComment' : ActorMethod<
+    [string, ModerationActionType, string, string, string],
+    [] | [BlogComment]
+  >,
+  'moderatePost' : ActorMethod<
+    [string, ModerationActionType, string, string, string],
+    [] | [BlogPost]
   >,
   'postNotice' : ActorMethod<
     [string, string, string, string, string, string, [] | [bigint]],
@@ -3519,6 +3652,11 @@ export interface _SERVICE {
   'reschedulePromiseDate' : ActorMethod<
     [string, string, string],
     { 'ok' : PromiseDate } |
+      { 'err' : string }
+  >,
+  'resetAdminPassword' : ActorMethod<
+    [string],
+    { 'ok' : null } |
       { 'err' : string }
   >,
   'resetUserPassword' : ActorMethod<
@@ -3657,7 +3795,7 @@ export interface _SERVICE {
   'setActiveDevice' : ActorMethod<[string], undefined>,
   'setActiveSession' : ActorMethod<[string], undefined>,
   'setActiveTemplate' : ActorMethod<[string, string], undefined>,
-  'setAppUserActive' : ActorMethod<[string, boolean], boolean>,
+  'setAppUserActive' : ActorMethod<[string, string, boolean], boolean>,
   'setBackgroundAttendance' : ActorMethod<[boolean], undefined>,
   'setBusActive' : ActorMethod<[string, boolean], undefined>,
   'setChapterClassLevel' : ActorMethod<[string, string], undefined>,
@@ -3678,7 +3816,6 @@ export interface _SERVICE {
    */
   'setSchoolUpiId' : ActorMethod<[string], undefined>,
   'setSchoolWorkingDays' : ActorMethod<[bigint], bigint>,
-  'setSmsGatewayConfig' : ActorMethod<[string, string, string], undefined>,
   'setStudentDiscount' : ActorMethod<
     [string, string, bigint, [] | [string]],
     StudentDiscount
@@ -3744,6 +3881,11 @@ export interface _SERVICE {
       >,
     ],
     { 'skipped' : bigint, 'sent' : bigint }
+  >,
+  'unlockAccountAdmin' : ActorMethod<
+    [string, string],
+    { 'ok' : null } |
+      { 'err' : string }
   >,
   'updateAlumni' : ActorMethod<
     [
@@ -3870,6 +4012,7 @@ export interface _SERVICE {
     [string, string, string, number, bigint],
     undefined
   >,
+  'updatePost' : ActorMethod<[string, string, string, string], [] | [BlogPost]>,
   'updatePromiseDateStatus' : ActorMethod<
     [string, string],
     { 'ok' : PromiseDate } |
@@ -3888,7 +4031,7 @@ export interface _SERVICE {
     undefined
   >,
   'updateRolePermissions' : ActorMethod<
-    [UserRole, Array<ModulePermission>],
+    [string, UserRole, Array<ModulePermission>],
     undefined
   >,
   'updateRoute' : ActorMethod<
@@ -4016,7 +4159,6 @@ export interface _SERVICE {
     [string, string, string, string, bigint, boolean],
     undefined
   >,
-  'upsertAppUser' : ActorMethod<[string, string, string, boolean], bigint>,
   /**
    * / Admin verifies a UPI payment and records it as a fee payment.
    */

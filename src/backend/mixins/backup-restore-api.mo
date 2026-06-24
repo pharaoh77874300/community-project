@@ -223,6 +223,8 @@ module {
   public type SchoolInfoRow = {
     name : Text; about : Text; photoUrl : ?Text; address : Text;
     phone : Text; email : Text; website : ?Text;
+    facebook : ?Text; twitter : ?Text; instagram : ?Text;
+    linkedin : ?Text; youtube : ?Text;
   };
 
   /// Per-record error collected during restore.

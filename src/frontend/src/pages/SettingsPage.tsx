@@ -1524,6 +1524,11 @@ export default function SettingsPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
+  const [facebook, setFacebook] = useState("");
+  const [twitter, setTwitter] = useState("");
+  const [instagram, setInstagram] = useState("");
+  const [linkedin, setLinkedin] = useState("");
+  const [youtube, setYoutube] = useState("");
   const [schoolPhotoUrl, setSchoolPhotoUrl] = useState(
     "/assets/generated/school-hero.dim_1200x600.jpg",
   );
@@ -1568,6 +1573,12 @@ export default function SettingsPage() {
       setAddress(schoolInfo.address || "");
       setPhone(schoolInfo.phone || "");
       setEmail(schoolInfo.email || "");
+      setWebsite(schoolInfo.website || "");
+      setFacebook(schoolInfo.facebook || "");
+      setTwitter(schoolInfo.twitter || "");
+      setInstagram(schoolInfo.instagram || "");
+      setLinkedin(schoolInfo.linkedin || "");
+      setYoutube(schoolInfo.youtube || "");
       if (schoolInfo.photoUrl) setSchoolPhotoUrl(schoolInfo.photoUrl);
     }
   }, [schoolInfo]);
@@ -1593,6 +1604,12 @@ export default function SettingsPage() {
         address,
         phone,
         email,
+        website,
+        facebook,
+        twitter,
+        instagram,
+        linkedin,
+        youtube,
         photoUrl: schoolPhotoUrl,
       });
       await queryClient.invalidateQueries({ queryKey: ["schoolInfo"] });
@@ -1902,6 +1919,58 @@ export default function SettingsPage() {
                     onChange={(e) => setWebsite(e.target.value)}
                     data-ocid="settings.website.input"
                   />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-foreground pt-2">
+                  Social Media
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Facebook URL</Label>
+                    <Input
+                      value={facebook}
+                      onChange={(e) => setFacebook(e.target.value)}
+                      placeholder="https://facebook.com/yourschool"
+                      data-ocid="settings.facebook.input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Twitter/X URL</Label>
+                    <Input
+                      value={twitter}
+                      onChange={(e) => setTwitter(e.target.value)}
+                      placeholder="https://twitter.com/yourschool"
+                      data-ocid="settings.twitter.input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Instagram URL</Label>
+                    <Input
+                      value={instagram}
+                      onChange={(e) => setInstagram(e.target.value)}
+                      placeholder="https://instagram.com/yourschool"
+                      data-ocid="settings.instagram.input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>LinkedIn URL</Label>
+                    <Input
+                      value={linkedin}
+                      onChange={(e) => setLinkedin(e.target.value)}
+                      placeholder="https://linkedin.com/school/yourschool"
+                      data-ocid="settings.linkedin.input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>YouTube URL</Label>
+                    <Input
+                      value={youtube}
+                      onChange={(e) => setYoutube(e.target.value)}
+                      placeholder="https://youtube.com/@yourschool"
+                      data-ocid="settings.youtube.input"
+                    />
+                  </div>
                 </div>
               </div>
               <Button

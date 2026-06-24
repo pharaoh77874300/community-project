@@ -1,4 +1,5 @@
 import { createActor } from "@/backend";
+import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,17 +34,17 @@ interface PersistedSession {
 
 export function saveSession(data: PersistedSession) {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
   } catch {}
 }
 
 export function loadSession(): PersistedSession | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as PersistedSession;
     if (Date.now() - s.loginAt > SESSION_TTL_MS) {
-      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
       return null;
     }
     return s;
@@ -54,7 +55,7 @@ export function loadSession(): PersistedSession | null {
 
 export function clearSession() {
   try {
-    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
   } catch {}
 }
 
@@ -86,7 +87,7 @@ function WelcomeModal({ onClose }: { onClose: () => void }) {
         <div className="bg-muted/40 rounded-lg p-3 mb-6 text-xs text-muted-foreground">
           Default login:{" "}
           <span className="font-mono font-semibold text-foreground">
-            admin / admin123
+            admin / Admin@123
           </span>
           <br />
           Change your password in Settings after setup.
@@ -111,6 +112,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
   const [adminUser, setAdminUser] = useState("admin");
   const [targetUser, setTargetUser] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [saving, setSaving] = useState(false);
 
   async function handleReset() {
@@ -180,13 +182,33 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
             </div>
             <div className="space-y-1.5">
               <Label>New Password</Label>
-              <Input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password"
-                data-ocid="login.forgot.password_input"
-              />
+              <div className="relative">
+                <Input
+                  type={showNewPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="New password"
+                  className="pr-11"
+                  data-ocid="login.forgot.password_input"
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={
+                    showNewPassword ? "Hide password" : "Show password"
+                  }
+                  data-ocid="login.forgot.password_toggle"
+                >
+                  {showNewPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
+              <PasswordStrengthMeter password={newPassword} />
             </div>
           </div>
         ) : (
@@ -250,7 +272,7 @@ export default function LoginPage() {
 
   // On mount: if a valid persisted session exists AND the store is not yet
   // authenticated, restore without re-login. If the user just logged out
-  // the localStorage SESSION_KEY will already be removed, so this is a no-op.
+  // the sessionStorage SESSION_KEY will already be removed, so this is a no-op.
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentional one-time session restore
   useEffect(() => {
     const { isAuthenticated } = useAppStore.getState();
@@ -411,7 +433,7 @@ export default function LoginPage() {
                   </code>{" "}
                   &nbsp;·&nbsp; Password:{" "}
                   <code className="bg-blue-100 rounded px-1 font-mono font-bold">
-                    admin123
+                    Admin@123
                   </code>{" "}
                   <span className="text-blue-600">(change in Settings)</span>
                 </span>
@@ -517,6 +539,11 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+              {password && (
+                <div className="mt-2">
+                  <PasswordStrengthMeter password={password} />
+                </div>
+              )}
             </div>
 
             {/* Error message */}
@@ -555,7 +582,7 @@ export default function LoginPage() {
             <p className="text-xs text-muted-foreground leading-relaxed">
               Default:{" "}
               <span className="font-mono font-semibold text-foreground">
-                admin / admin123
+                admin / Admin@123
               </span>
             </p>
             <button
@@ -566,6 +593,19 @@ export default function LoginPage() {
             >
               Forgot Password?
             </button>
+          </div>
+          {/* Account lockout notice */}
+          <div
+            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+            data-ocid="login.lockout_notice"
+            role="note"
+          >
+            <p className="font-semibold mb-1">Account temporarily locked?</p>
+            <p>
+              After 5 failed login attempts your account is locked for 15
+              minutes. Please wait and try again, or contact your system
+              administrator for assistance.
+            </p>
           </div>
         </div>
 

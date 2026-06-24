@@ -328,6 +328,15 @@ export interface DashboardStatsV2 {
     feesCollectedTodayBreakdown: Array<FeePaymentSummary>;
     totalSections: bigint;
 }
+export interface BlogComment {
+    id: string;
+    status: CommentStatus;
+    content: string;
+    authorId: string;
+    createdAt: bigint;
+    authorName: string;
+    postId: string;
+}
 export interface AcademicPerformanceReport {
     examSummaries: Array<ExamSummary>;
     studentId: string;
@@ -536,6 +545,23 @@ export interface PromotionAllResult {
     totalGraduated: bigint;
     totalFailed: bigint;
 }
+export type LoginResult = {
+    __kind__: "ok";
+    ok: {
+        username: string;
+        userId: bigint;
+        role: string;
+    };
+} | {
+    __kind__: "err";
+    err: string;
+} | {
+    __kind__: "locked";
+    locked: {
+        message: string;
+        remainingSeconds: bigint;
+    };
+};
 export interface DeviceConfig {
     port?: bigint;
     updatedAt: bigint;
@@ -765,6 +791,17 @@ export interface DirectMessage {
     fromUsername: string;
     channel: string;
 }
+export interface BlogPost {
+    id: string;
+    status: PostStatus;
+    title: string;
+    content: string;
+    authorId: string;
+    createdAt: bigint;
+    authorName: string;
+    authorRole: string;
+    updatedAt: bigint;
+}
 export interface ClassTimetableEntry {
     startTime: string;
     endTime: string;
@@ -847,6 +884,15 @@ export interface FeePaymentUpdate {
     paymentDate?: string;
     paymentMode?: string;
 }
+export interface ModulePermission {
+    moduleId: string;
+    canExport: boolean;
+    canEdit: boolean;
+    canView: boolean;
+    canDelete: boolean;
+    canCreate: boolean;
+    canManageBlog: boolean;
+}
 export interface InventoryItemRow {
     id: string;
     purchasePrice: bigint;
@@ -857,14 +903,6 @@ export interface InventoryItemRow {
     category: string;
     salePrice: bigint;
     currentStock: bigint;
-}
-export interface ModulePermission {
-    moduleId: string;
-    canExport: boolean;
-    canEdit: boolean;
-    canView: boolean;
-    canDelete: boolean;
-    canCreate: boolean;
 }
 export interface Book {
     id: string;
@@ -889,6 +927,7 @@ export interface OtherFeeRow {
 }
 export interface AppUser {
     id: bigint;
+    contactInfo?: string;
     username: string;
     role: UserRole;
     isActive: boolean;
@@ -1131,6 +1170,12 @@ export interface DemandRegisterFilter {
     headingIds: Array<string>;
     classFilter?: string;
 }
+export interface PasswordStrengthResult {
+    labelText: string;
+    score: bigint;
+    passedRules: Array<string>;
+    failedRules: Array<string>;
+}
 export interface StaffPayrollRecord {
     id: string;
     status: PayrollMonthStatus;
@@ -1193,11 +1238,12 @@ export interface ExamTimetable {
     schedule: Array<ExamScheduleEntry>;
     examName: string;
 }
-export interface AttendanceSummaryToday {
-    totalStudents: bigint;
-    totalStaff: bigint;
-    presentStaff: bigint;
-    presentStudents: bigint;
+export interface PasswordPolicy {
+    requireUppercase: boolean;
+    requireSpecial: boolean;
+    requireDigit: boolean;
+    requireLowercase: boolean;
+    minLength: bigint;
 }
 export interface HomeworkSubmission {
     id: string;
@@ -1285,6 +1331,12 @@ export interface DailySalesSummary {
     totalAmount: number;
     itemsSold: bigint;
 }
+export interface AttendanceSummaryToday {
+    totalStudents: bigint;
+    totalStaff: bigint;
+    presentStaff: bigint;
+    presentStudents: bigint;
+}
 export interface AlumniRecord {
     id: string;
     fullName: string;
@@ -1295,15 +1347,6 @@ export interface AlumniRecord {
     mobile?: string;
     currentOccupation?: string;
     className: string;
-}
-export interface AcademicSession {
-    id: string;
-    endDate: string;
-    sessionName: string;
-    createdAt: bigint;
-    isArchived: boolean;
-    isActive: boolean;
-    startDate: string;
 }
 export interface RestoreResult {
     errors: Array<BackupError>;
@@ -1362,12 +1405,15 @@ export interface AppSettings {
     messageTemplates: Array<[string, string]>;
     dashboardBgUrl?: string;
 }
-export interface GlobalPeriodConfig {
-    startTime: string;
-    endTime: string;
-    isBreak: boolean;
-    periodNumber: bigint;
-    periodLabel: string;
+export interface ModerationAction {
+    id: string;
+    action: ModerationActionType;
+    actorName: string;
+    actorId: string;
+    timestamp: bigint;
+    targetType: ModerationTargetType;
+    targetId: string;
+    reason: string;
 }
 export interface NotificationRow {
     id: string;
@@ -1381,6 +1427,13 @@ export interface NotificationRow {
     message: string;
     targetRole?: string;
 }
+export interface GlobalPeriodConfig {
+    startTime: string;
+    endTime: string;
+    isBreak: boolean;
+    periodNumber: bigint;
+    periodLabel: string;
+}
 export interface AttendanceRecord {
     id: string;
     status: AttendanceStatus;
@@ -1390,7 +1443,6 @@ export interface AttendanceRecord {
     sessionId: string;
     remarks?: string;
 }
-export type AllRoleModuleSettings = Array<RoleModuleSettings>;
 export interface FeeRegisterBalanceEntry {
     id: string;
     studentId: string;
@@ -1401,12 +1453,17 @@ export interface FeeRegisterBalanceEntry {
     previousBalance: number;
 }
 export interface SchoolInfoRow {
+    linkedin?: string;
     about: string;
+    twitter?: string;
+    instagram?: string;
     name: string;
     photoUrl?: string;
     email: string;
     website?: string;
+    facebook?: string;
     address: string;
+    youtube?: string;
     phone: string;
 }
 export interface ExamScheduleEntryRow {
@@ -1486,30 +1543,16 @@ export interface CellCopyOp {
     source: TimetableCellRef;
     target: TimetableCellRef;
 }
-export interface CalendarStats {
-    holidayCount: bigint;
-    workingDays: bigint;
-    sundayCount: bigint;
-    totalDaysFromApril1: bigint;
-}
-export interface AuditLog {
-    id: string;
-    action: string;
-    moduleName: string;
-    userId: string;
-    timestamp: bigint;
-    details: string;
-}
 export interface ExpenseStats {
     balance: number;
     totalIncome: number;
     totalExpense: number;
 }
-export interface AttendanceSystemSettings {
-    qr: boolean;
-    essl: boolean;
-    face: boolean;
-    rfid: boolean;
+export interface CalendarStats {
+    holidayCount: bigint;
+    workingDays: bigint;
+    sundayCount: bigint;
+    totalDaysFromApril1: bigint;
 }
 export interface ExamCalendarEntry {
     id: string;
@@ -1533,6 +1576,20 @@ export interface HomeworkEntry {
     sectionId?: string;
     subjectId: string;
     classLevel: ClassLevel;
+}
+export interface AuditLog {
+    id: string;
+    action: string;
+    moduleName: string;
+    userId: string;
+    timestamp: bigint;
+    details: string;
+}
+export interface AttendanceSystemSettings {
+    qr: boolean;
+    essl: boolean;
+    face: boolean;
+    rfid: boolean;
 }
 export interface FeeCollectionSummaryToday {
     rows: Array<FeePaymentRow>;
@@ -1559,6 +1616,7 @@ export interface CustomLink {
     order: bigint;
     isExternal: boolean;
 }
+export type AllRoleModuleSettings = Array<RoleModuleSettings>;
 export interface StudentDiscountRow {
     id: string;
     remark?: string;
@@ -1568,13 +1626,27 @@ export interface StudentDiscountRow {
     amount: bigint;
 }
 export interface SchoolInfo {
+    linkedin?: string;
     about: string;
+    twitter?: string;
+    instagram?: string;
     name: string;
     photoUrl?: string;
     email: string;
     website?: string;
+    facebook?: string;
     address: string;
+    youtube?: string;
     phone: string;
+}
+export interface AcademicSession {
+    id: string;
+    endDate: string;
+    sessionName: string;
+    createdAt: bigint;
+    isArchived: boolean;
+    isActive: boolean;
+    startDate: string;
 }
 export interface StaffAttBreakdown {
     staffList: Array<{
@@ -1747,6 +1819,12 @@ export interface TeacherSubjectAssignment {
     teacherId: string;
     classLevel: ClassLevel;
 }
+export interface PaginatedAuditLogs {
+    total: bigint;
+    logs: Array<AuditLog>;
+    page: bigint;
+    pageSize: bigint;
+}
 export interface ChatRoom {
     id: string;
     members: Array<string>;
@@ -1863,6 +1941,11 @@ export enum ChatRoomType {
     ClassGroup = "ClassGroup",
     Direct = "Direct"
 }
+export enum CommentStatus {
+    pending = "pending",
+    approved = "approved",
+    rejected = "rejected"
+}
 export enum ExpHeadType {
     Income = "Income",
     Expense = "Expense"
@@ -1883,6 +1966,16 @@ export enum LeaveStatus {
     Rejected = "Rejected",
     Pending = "Pending"
 }
+export enum ModerationActionType {
+    reject = "reject",
+    approve = "approve",
+    delete_ = "delete",
+    unpublish = "unpublish"
+}
+export enum ModerationTargetType {
+    post = "post",
+    comment = "comment"
+}
 export enum PayrollMonthStatus {
     paid = "paid",
     unpaid = "unpaid",
@@ -1891,6 +1984,12 @@ export enum PayrollMonthStatus {
 export enum PayrollStatus {
     Paid = "Paid",
     Pending = "Pending"
+}
+export enum PostStatus {
+    pending = "pending",
+    published = "published",
+    unpublished = "unpublished",
+    draft = "draft"
 }
 export enum PromClassLevel {
     LKG = "LKG",
@@ -1953,7 +2052,8 @@ export enum VirtualPlatform {
 }
 export interface backendInterface {
     addAlumni(fullName: string, graduationYear: string, className: string, currentOccupation: string | null, currentCity: string | null, mobile: string | null, email: string | null, photoUrl: string | null): Promise<AlumniRecord>;
-    addAuditLog(userId: string, action: string, moduleName: string, details: string): Promise<AuditLog>;
+    addAuditLog(actorId: string, action: string, moduleName: string, details: string): Promise<void>;
+    addAuditLogMain(userId: string, action: string, moduleName: string, details: string): Promise<AuditLog>;
     addBook(isbn: string, title: string, author: string, publisher: string | null, category: string, totalCopies: bigint, shelfLocation: string | null, photoUrl: string | null): Promise<Book>;
     addChapterContent(chapterId: string, contentText: string): Promise<void>;
     addEsslDevice(device: EsslDevice): Promise<{
@@ -2038,6 +2138,10 @@ export interface backendInterface {
         __kind__: "err";
         err: string;
     }>;
+    /**
+     * / A single part of a subject (e.g. English Part 1, English Part 2).
+     * / Marks are assigned per-part but combined for the final result.
+     */
     applyGlobalPeriodConfigToAll(forceAll: boolean): Promise<{
         __kind__: "ok";
         ok: string;
@@ -2120,6 +2224,7 @@ export interface backendInterface {
         skipped: bigint;
         sent: bigint;
     }>;
+    checkPasswordStrength(password: string): Promise<PasswordStrengthResult>;
     checkPermission(userId: string, moduleId: string, action: string): Promise<boolean>;
     /**
      * / Admin confirms a payment by UTR number (for manual GPay / UPI bank transfers).
@@ -2139,6 +2244,7 @@ export interface backendInterface {
     createChapter(subjectId: string, chapterNo: bigint, title: string, topics: Array<string>, classLevel: string): Promise<SyllabusChapter>;
     createChatRoom(name: string, roomType: ChatRoomType, members: Array<string>, createdBy: string): Promise<ChatRoom>;
     createClassTimetable(timetable: ClassTimetable): Promise<ClassTimetable>;
+    createComment(postId: string, authorId: string, authorName: string, content: string): Promise<BlogComment>;
     createExamTimetable(examName: string, session: string, classLevel: ClassLevel, schedule: Array<ExamScheduleEntry>): Promise<ExamTimetable>;
     /**
      * / Returns a full snapshot of all stable storage as a BackupPayload.
@@ -2147,6 +2253,14 @@ export interface backendInterface {
     createFullBackup(): Promise<BackupPayload>;
     createNotification(title: string, message: string, targetRole: string | null, targetStudentId: string | null, targetClassLevel: ClassLevel | null, createdBy: string, notifType: string): Promise<Notification>;
     createOnlineExam(title: string, classLevel: ClassLevel, subjectId: string | null, durationMinutes: bigint, questions: Array<MCQQuestion>, startTime: string | null, endTime: string | null, createdBy: string): Promise<OnlineExam>;
+    createOrUpdateUser(actorUsername: string, username: string, password: string, role: string, isActive: boolean, contactInfo: string | null): Promise<{
+        __kind__: "ok";
+        ok: bigint;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
+    createPost(title: string, content: string, authorId: string, authorName: string, authorRole: string): Promise<BlogPost>;
     createSection(classLevel: ClassLevel, sectionName: string, roomNo: string | null, teacherId: string | null): Promise<{
         __kind__: "ok";
         ok: Section;
@@ -2182,6 +2296,7 @@ export interface backendInterface {
     deleteCertificateTemplate(id: string): Promise<boolean>;
     deleteChapter(id: string): Promise<void>;
     deleteClassTimetable(id: string): Promise<boolean>;
+    deleteComment(id: string): Promise<boolean>;
     deleteEsslDevice(id: string): Promise<{
         __kind__: "ok";
         ok: string;
@@ -2220,6 +2335,7 @@ export interface backendInterface {
     }>;
     deletePayment(id: string): Promise<void>;
     deletePickupPoint(id: string): Promise<void>;
+    deletePost(actorId: string, id: string): Promise<boolean>;
     deletePromiseDate(id: string): Promise<boolean>;
     deleteRoute(id: string): Promise<void>;
     deleteSection(id: string): Promise<{
@@ -2391,7 +2507,11 @@ export interface backendInterface {
         absent: bigint;
     }>;
     getAttendanceSummaryToday(date: string, session: string): Promise<AttendanceSummaryToday>;
-    getAuditLogs(moduleName: string | null, limit: bigint): Promise<Array<AuditLog>>;
+    getAuditLogs(): Promise<Array<AuditLog>>;
+    getAuditLogsByAction(action: string): Promise<Array<AuditLog>>;
+    getAuditLogsByUser(userId: string): Promise<Array<AuditLog>>;
+    getAuditLogsMain(moduleName: string | null, limit: bigint): Promise<Array<AuditLog>>;
+    getAuditLogsPaginated(page: bigint, pageSize: bigint, filterAction: string | null, filterUserId: string | null, filterModuleName: string | null): Promise<PaginatedAuditLogs>;
     /**
      * / Returns all auto-created credentials so admin can see username/password/role.
      */
@@ -2451,6 +2571,7 @@ export interface backendInterface {
     }>>;
     getClassTimetableById(id: string): Promise<ClassTimetable | null>;
     getClassTimetables(sessionId: string | null): Promise<Array<ClassTimetable>>;
+    getCommentsForPost(postId: string): Promise<Array<BlogComment>>;
     /**
      * / Returns the auto-created credentials for a student or staff by entityId.
      * / Pass "par_<studentId>" to get the parent credentials for a student.
@@ -2537,13 +2658,14 @@ export interface backendInterface {
      */
     getExamCalendarEntries(sessionId: string): Promise<Array<ExamCalendarEntry>>;
     getExamConfigs(sessionId: string, classId: string): Promise<Array<ExamConfig>>;
+    /**
+     * / Extended subject view returned by getSubjectsForClass / getSubjectsByMultipleClasses.
+     * / classIds are section-IDs OR ClassLevel text keys assigned to this subject.
+     * / Backward-compatible with Subject — all extra fields have defaults.
+     */
     getExamDatesForCalendar(): Promise<Array<ExamCalendarEntry>>;
     getExamMarksByClass(examConfigId: string, classId: string): Promise<Array<ExamResultV2>>;
     getExamMarksForClass(examConfigId: string, classId: string): Promise<Array<ExamResultV2>>;
-    /**
-     * / Maps subjectId -> array of assigned ClassLevels (for multi-class subjects).
-     * / Stored separately to avoid schema migration on existing Subject records.
-     */
     getExamResultsByClass(classId: string, sessionId: string, examConfigId: string): Promise<Array<ExamResultV2>>;
     getExamResultsByExam(examConfigId: string): Promise<Array<ExamResultV2>>;
     getExamResultsByStudent(studentId: string, sessionId: string): Promise<Array<ExamResultV2>>;
@@ -2611,6 +2733,11 @@ export interface backendInterface {
      * / Returns legacy payroll records for a staff member.
      */
     getLegacyPayrollByStaff(staffId: string): Promise<Array<PayrollRecord>>;
+    getLockedAccountsAdmin(actorUsername: string): Promise<Array<{
+        username: string;
+        failedAttempts: bigint;
+        remainingSeconds: bigint;
+    }>>;
     getLoginHints(): Promise<Array<{
         hint: string;
         role: string;
@@ -2653,7 +2780,9 @@ export interface backendInterface {
     getOnlineExams(): Promise<Array<OnlineExam>>;
     getOrCreateActiveSession(): Promise<AcademicSession | null>;
     getOverdueBooks(): Promise<Array<BookIssue>>;
+    getPaginatedAuditLogs(page: bigint, pageSize: bigint, filterAction: string | null, filterUserId: string | null, filterModuleName: string | null): Promise<PaginatedAuditLogs>;
     getPaidLeaveConfig(): Promise<PaidLeaveConfig>;
+    getPasswordPolicy(): Promise<PasswordPolicy>;
     getPaymentsByDate(date: string): Promise<Array<FeePayment>>;
     getPaymentsByMonth(month: string): Promise<Array<FeePayment>>;
     getPaymentsByStudent(studentId: string): Promise<Array<FeePayment>>;
@@ -2683,6 +2812,7 @@ export interface backendInterface {
      * / Alias — same as getPickupPoints; provided for frontend clarity.
      */
     getPickupPointsByRoute(routeId: string): Promise<Array<PickupPoint>>;
+    getPost(id: string): Promise<BlogPost | null>;
     /**
      * / Return the student's old-balance from the session immediately prior to currentSession.
      * / Looks up studentOldBalances for any entry whose sessionId != currentSession belonging
@@ -2716,11 +2846,6 @@ export interface backendInterface {
     getSettings(): Promise<AppSettings>;
     getSmartExamTimetableById(id: bigint): Promise<SmartExamTimetable | null>;
     getSmartExamTimetables(sessionId: string | null): Promise<Array<SmartExamTimetable>>;
-    getSmsGatewayConfig(): Promise<{
-        messageTemplate: string;
-        gatewayUrl: string;
-        apiKey: string;
-    }>;
     getStaff(): Promise<Array<Staff>>;
     getStaffAttendanceBreakdown(date: string): Promise<StaffAttBreakdown>;
     getStaffAttendanceByDate(date: string): Promise<Array<StaffAttendanceRecord>>;
@@ -2989,16 +3114,21 @@ export interface backendInterface {
     isFaceEnrolled(studentId: string): Promise<boolean>;
     isStaffOnLeave(staffId: string, date: string): Promise<boolean>;
     issueBook(bookId: string, studentId: string, issueDate: string, dueDate: string): Promise<BookIssue>;
+    listComments(): Promise<Array<BlogComment>>;
     listMessageTemplates(): Promise<Array<MessageTemplate>>;
+    listModerationActions(): Promise<Array<ModerationAction>>;
     listOverduePromiseDates(today: string): Promise<Array<PromiseDate>>;
+    listPosts(): Promise<Array<BlogPost>>;
+    listPostsByAuthor(authorId: string): Promise<Array<BlogPost>>;
     listPromiseDates(statusFilter: string): Promise<Array<PromiseDate>>;
     lockPayrollMonth(staffId: string, month: bigint, year: bigint): Promise<StaffPayrollRecord | null>;
+    loginUser(username: string, password: string): Promise<LoginResult>;
     /**
      * / Primary login endpoint — performs lazy account creation for Student/Parent/Staff.
      * / Student: username=admNo, password=DOB as ddmmyyyy; Parent: username=mobileNo, password=psmkgs;
-     * / Staff/Teacher/Accountant: username=email(lower), password=mobileNumber; Admin: username=admin, password=admin123.
+     * / Admin: username=admin, password=Admin@123.
      */
-    loginUser(username: string, password: string): Promise<{
+    loginUserMain(username: string, password: string): Promise<{
         __kind__: "ok";
         ok: {
             username: string;
@@ -3008,6 +3138,12 @@ export interface backendInterface {
     } | {
         __kind__: "err";
         err: string;
+    } | {
+        __kind__: "locked";
+        locked: {
+            message: string;
+            remainingSeconds: bigint;
+        };
     }>;
     /**
      * / Login with lazy auto-create: if the AppUser record doesn't exist yet,
@@ -3026,6 +3162,12 @@ export interface backendInterface {
     } | {
         __kind__: "err";
         err: string;
+    } | {
+        __kind__: "locked";
+        locked: {
+            message: string;
+            remainingSeconds: bigint;
+        };
     }>;
     markAttendance(classLevel: ClassLevel, sectionId: string, date: string, markedBy: string, records: Array<{
         status: AttendanceStatus;
@@ -3066,6 +3208,8 @@ export interface backendInterface {
         fixed: bigint;
         skipped: bigint;
     }>;
+    moderateComment(commentId: string, action: ModerationActionType, actorId: string, actorName: string, reason: string): Promise<BlogComment | null>;
+    moderatePost(postId: string, action: ModerationActionType, actorId: string, actorName: string, reason: string): Promise<BlogPost | null>;
     postNotice(title: string, content: string, scopeType: string, scopeValue: string, postedBy: string, postedByRole: string, expiresAt: bigint | null): Promise<{
         __kind__: "ok";
         ok: bigint;
@@ -3119,6 +3263,13 @@ export interface backendInterface {
         __kind__: "err";
         err: string;
     }>;
+    resetAdminPassword(actorUsername: string): Promise<{
+        __kind__: "ok";
+        ok: null;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     resetUserPassword(username: string, newPassword: string): Promise<{
         __kind__: "ok";
         ok: null;
@@ -3126,7 +3277,7 @@ export interface backendInterface {
         __kind__: "err";
         err: string;
     }>;
-    resetUserPasswordAdmin(adminUsername: string, targetUsername: string, newPassword: string): Promise<{
+    resetUserPasswordAdmin(actorUsername: string, targetUsername: string, newPassword: string): Promise<{
         __kind__: "ok";
         ok: null;
     } | {
@@ -3219,7 +3370,7 @@ export interface backendInterface {
     setActiveDevice(deviceId: string): Promise<void>;
     setActiveSession(id: string): Promise<void>;
     setActiveTemplate(templateId: string, printType: string): Promise<void>;
-    setAppUserActive(username: string, isActive: boolean): Promise<boolean>;
+    setAppUserActive(actorUsername: string, username: string, isActive: boolean): Promise<boolean>;
     setBackgroundAttendance(enabled: boolean): Promise<void>;
     setBusActive(busId: string, isActive: boolean): Promise<void>;
     setChapterClassLevel(chapterId: string, classLevel: string): Promise<void>;
@@ -3239,7 +3390,6 @@ export interface backendInterface {
      */
     setSchoolUpiId(upiId: string): Promise<void>;
     setSchoolWorkingDays(days: bigint): Promise<bigint>;
-    setSmsGatewayConfig(gatewayUrl: string, apiKey: string, template: string): Promise<void>;
     setStudentDiscount(studentId: string, headingId: string, amount: bigint, remark: string | null): Promise<StudentDiscount>;
     setStudentOldBalance(studentId: string, sessionId: string, amount: number, previousYearDue: number | null): Promise<StudentOldBalance>;
     setStudentPreviousYearDue(studentId: string, sessionId: string, previousYearDue: number): Promise<StudentOldBalance>;
@@ -3295,6 +3445,13 @@ export interface backendInterface {
         skipped: bigint;
         sent: bigint;
     }>;
+    unlockAccountAdmin(actorUsername: string, targetUsername: string): Promise<{
+        __kind__: "ok";
+        ok: null;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     updateAlumni(id: string, fullName: string, graduationYear: string, className: string, currentOccupation: string | null, currentCity: string | null, mobile: string | null, email: string | null, photoUrl: string | null): Promise<void>;
     updateBook(id: string, isbn: string, title: string, author: string, publisher: string | null, category: string, totalCopies: bigint, shelfLocation: string | null, photoUrl: string | null): Promise<void>;
     updateBusLocation(busId: string, routeId: string, latitude: number, longitude: number): Promise<void>;
@@ -3342,6 +3499,7 @@ export interface backendInterface {
     updatePayrollStatus(id: string, status: PayrollStatus, paymentDate: string | null): Promise<void>;
     updatePermissions(id: string, permissions: Array<string>): Promise<void>;
     updatePickupPoint(id: string, name: string, timing: string, monthlyFare: number, order: bigint): Promise<void>;
+    updatePost(actorId: string, id: string, title: string, content: string): Promise<BlogPost | null>;
     updatePromiseDateStatus(id: string, status: string): Promise<{
         __kind__: "ok";
         ok: PromiseDate;
@@ -3350,7 +3508,7 @@ export interface backendInterface {
         err: string;
     }>;
     updateResult(id: string, scores: Array<[string, bigint]>, totalMarks: bigint, percentage: number, grade: string, rank: bigint | null, remarks: string | null): Promise<void>;
-    updateRolePermissions(role: UserRole, permissions: Array<ModulePermission>): Promise<void>;
+    updateRolePermissions(actorUsername: string, role: UserRole, permissions: Array<ModulePermission>): Promise<void>;
     updateRoute(id: string, routeName: string, routeNo: string, busNo: string, driverName: string, driverMobile: string, capacity: bigint): Promise<void>;
     updateSchoolInfo(info: SchoolInfo): Promise<void>;
     updateSection(id: string, classLevel: ClassLevel, sectionName: string, roomNo: string | null, teacherId: string | null): Promise<void>;
@@ -3404,7 +3562,6 @@ export interface backendInterface {
         err: string;
     }>;
     updateVirtualClass(id: string, title: string, scheduledAt: string, meetingLink: string, durationMinutes: bigint, isCompleted: boolean): Promise<void>;
-    upsertAppUser(username: string, password: string, role: string, isActive: boolean): Promise<bigint>;
     /**
      * / Admin verifies a UPI payment and records it as a fee payment.
      */

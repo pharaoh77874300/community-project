@@ -30,6 +30,7 @@ import {
   sampleStudents,
 } from "@/lib/backend";
 import { useAppStore } from "@/store/useAppStore";
+import type { AuditLog } from "@/types";
 import type {
   AlumniRecord,
   AppSettings,
@@ -291,6 +292,12 @@ export function useSchoolInfo() {
           address: info.address,
           phone: info.phone,
           email: info.email,
+          website: info.website ?? undefined,
+          facebook: info.facebook ?? undefined,
+          twitter: info.twitter ?? undefined,
+          instagram: info.instagram ?? undefined,
+          linkedin: info.linkedin ?? undefined,
+          youtube: info.youtube ?? undefined,
         };
       } catch {
         return defaultSchoolInfo;
@@ -316,7 +323,12 @@ export function useUpdateSchoolInfo() {
           address: data.address ?? "",
           phone: data.phone ?? "",
           email: data.email ?? "",
-          website: undefined,
+          website: data.website ?? undefined,
+          facebook: data.facebook ?? undefined,
+          twitter: data.twitter ?? undefined,
+          instagram: data.instagram ?? undefined,
+          linkedin: data.linkedin ?? undefined,
+          youtube: data.youtube ?? undefined,
         });
       } catch (e) {
         throw wrapError(e, "Failed to save school information.");
@@ -10253,5 +10265,181 @@ export function useGetCalendarExamEvents(sessionId: string) {
     enabled: !!actor && !!sessionId,
     staleTime: 0,
     gcTime: 0,
+  });
+}
+
+// ─── Locked Accounts (Admin) ─────────────────────────────────────────────────
+
+export interface FrontendLockedAccount {
+  username: string;
+  failedAttempts: number;
+  remainingSeconds: number;
+}
+
+export function useGetLockedAccountsAdmin(actorUsername: string) {
+  const { actor, isFetching } = useActor(createActor);
+  return useQuery<FrontendLockedAccount[]>({
+    queryKey: ["lockedAccounts", actorUsername],
+    queryFn: async (): Promise<FrontendLockedAccount[]> => {
+      if (!actor) return [];
+      try {
+        const result = await actor.getLockedAccountsAdmin(actorUsername);
+        return result.map((r) => ({
+          username: r.username,
+          failedAttempts: Number(r.failedAttempts),
+          remainingSeconds: Number(r.remainingSeconds),
+        }));
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!actor && !isFetching && !!actorUsername,
+    staleTime: 10_000,
+  });
+}
+
+export function useUnlockAccountAdmin() {
+  const { actor } = useActor(createActor);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      actorUsername,
+      targetUsername,
+    }: {
+      actorUsername: string;
+      targetUsername: string;
+    }): Promise<{ success: boolean; error?: string }> => {
+      if (!actor) throw new Error("Backend not available. Please try again.");
+      try {
+        const result = await actor.unlockAccountAdmin(
+          actorUsername,
+          targetUsername,
+        );
+        if (result.__kind__ === "err") {
+          return { success: false, error: result.err };
+        }
+        return { success: true };
+      } catch (e) {
+        throw wrapError(e, "Failed to unlock account. Please try again.");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["lockedAccounts"] });
+    },
+  });
+}
+
+// ─── Audit Logs (Admin) ─────────────────────────────────────────────────────
+
+export interface FrontendPaginatedAuditLogs {
+  total: number;
+  logs: AuditLog[];
+  page: number;
+  pageSize: number;
+}
+
+export function useGetPaginatedAuditLogs(
+  page: number,
+  pageSize: number,
+  filterAction?: string | null,
+  filterUserId?: string | null,
+  filterModuleName?: string | null,
+) {
+  const { actor, isFetching } = useActor(createActor);
+  return useQuery<FrontendPaginatedAuditLogs>({
+    queryKey: [
+      "auditLogs",
+      "paginated",
+      page,
+      pageSize,
+      filterAction,
+      filterUserId,
+      filterModuleName,
+    ],
+    queryFn: async (): Promise<FrontendPaginatedAuditLogs> => {
+      if (!actor) return { total: 0, logs: [], page, pageSize };
+      try {
+        const result = await actor.getPaginatedAuditLogs(
+          BigInt(page),
+          BigInt(pageSize),
+          filterAction ?? null,
+          filterUserId ?? null,
+          filterModuleName ?? null,
+        );
+        return {
+          total: Number(result.total),
+          logs: result.logs.map((log) => ({
+            id: log.id,
+            userId: log.userId,
+            userName:
+              (log as unknown as Record<string, string>).userName ?? log.userId,
+            action: log.action,
+            moduleName: log.moduleName,
+            details: log.details,
+            timestamp: String(log.timestamp),
+          })),
+          page: Number(result.page),
+          pageSize: Number(result.pageSize),
+        };
+      } catch {
+        return { total: 0, logs: [], page, pageSize };
+      }
+    },
+    enabled: !!actor && !isFetching,
+    staleTime: 10_000,
+  });
+}
+
+export function useGetAuditLogsByUser(userId: string) {
+  const { actor, isFetching } = useActor(createActor);
+  return useQuery<AuditLog[]>({
+    queryKey: ["auditLogs", "byUser", userId],
+    queryFn: async (): Promise<AuditLog[]> => {
+      if (!actor) return [];
+      try {
+        const result = await actor.getAuditLogsByUser(userId);
+        return result.map((log) => ({
+          id: log.id,
+          userId: log.userId,
+          userName:
+            (log as unknown as Record<string, string>).userName ?? log.userId,
+          action: log.action,
+          moduleName: log.moduleName,
+          details: log.details,
+          timestamp: String(log.timestamp),
+        }));
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!actor && !isFetching && !!userId,
+    staleTime: 10_000,
+  });
+}
+
+export function useGetAuditLogsByAction(action: string) {
+  const { actor, isFetching } = useActor(createActor);
+  return useQuery<AuditLog[]>({
+    queryKey: ["auditLogs", "byAction", action],
+    queryFn: async (): Promise<AuditLog[]> => {
+      if (!actor) return [];
+      try {
+        const result = await actor.getAuditLogsByAction(action);
+        return result.map((log) => ({
+          id: log.id,
+          userId: log.userId,
+          userName:
+            (log as unknown as Record<string, string>).userName ?? log.userId,
+          action: log.action,
+          moduleName: log.moduleName,
+          details: log.details,
+          timestamp: String(log.timestamp),
+        }));
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!actor && !isFetching && !!action,
+    staleTime: 10_000,
   });
 }

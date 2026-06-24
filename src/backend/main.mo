@@ -59,7 +59,9 @@ import PromiseDateTypes "types/promise-date";
 import PromiseDateMixin "mixins/promise-date-api";
 import _ModuleSettingsTypes "types/module-settings";
 import ModuleSettingsMixin "mixins/module-settings-api";
-import ChatTypes "types/chat";import SmsMixin "mixins/sms-alerts-api";
+import ChatTypes "types/chat";
+import BlogTypes "types/blog";
+import BlogMixin "mixins/blog-api";
 import Array "mo:core/Array";
 import StaffLeaveTypes "types/staff-leave";
 import StaffLeaveMixin "mixins/staff-leave-api";
@@ -69,6 +71,10 @@ import FeeReminderTypes "types/fee-reminder";
 import FeeReminderMixin "mixins/fee-reminder-api";
 import Iter "mo:core/Iter";
 import Error "mo:core/Error";
+
+
+
+
 
 
 
@@ -145,6 +151,11 @@ actor {
     phone : Text;
     email : Text;
     website : ?Text;
+    facebook : ?Text;
+    twitter : ?Text;
+    instagram : ?Text;
+    linkedin : ?Text;
+    youtube : ?Text;
   };
 
   public type AcademicSession = {
@@ -562,15 +573,6 @@ actor {
     createdAt : Int;
   };
 
-  public type AuditLog = {
-    id : Text;
-    userId : Text;
-    action : Text;
-    moduleName : Text;
-    details : Text;
-    timestamp : Int;
-  };
-
   public type AppSettings = {
     whatsappApiKey : ?Text;
     whatsappApiUrl : ?Text;
@@ -804,6 +806,8 @@ actor {
   };
 
   /// Audit log entry for fee payment edits and deletes.
+  public type AuditLog = AuthTypes.AuditLog;
+
   public type FeeAuditLog = {
     id          : Text;
     paymentId   : Text;
@@ -842,6 +846,11 @@ actor {
     phone = "";
     email = "";
     website = null;
+    facebook = null;
+    twitter = null;
+    instagram = null;
+    linkedin = null;
+    youtube = null;
   };
 
   var appSettings : AppSettings = {
@@ -904,7 +913,7 @@ actor {
   let invItems       = Map.empty<Text, InventoryItem>();
   let invTransactions = Map.empty<Text, InventoryTransaction>();
   let userAccounts   = Map.empty<Text, UserAccount>();
-  let auditLogs      = Map.empty<Text, AuditLog>();
+  let auditLogs      = Map.empty<Text, AuthTypes.AuditLog>();
   let expenseHeads   = Map.empty<Text, ExpenseHead>();
   let expenseEntries = Map.empty<Text, ExpenseEntry>();
   let homework       = Map.empty<Text, HomeworkEntry>();
@@ -951,6 +960,7 @@ actor {
   let rolePermissions    = Map.empty<Text, AuthTypes.RolePermissions>();
   // Maps userId (Text of Nat) -> UserRole for permission lookups
   let userRoleMap        = Map.empty<Text, AuthTypes.UserRole>();
+  let lockoutMap         = Map.empty<Text, AuthTypes.LockoutState>();
   let nextAppUserIdValue : Nat = 1;
   let nextAppUserId      = { var value = nextAppUserIdValue };
 
@@ -1097,7 +1107,7 @@ actor {
   // School-wide working days override for payroll (0 = use computed value)
   let schoolWorkingDaysConfig = { var value = 30 : Nat };
   // SMS/WhatsApp gateway configuration (admin-configurable)
-  let smsConfig : { var gatewayUrl : Text; var apiKey : Text; var messageTemplate : Text } = {
+    let _smsConfig : { var gatewayUrl : Text; var apiKey : Text; var messageTemplate : Text } = {
     var gatewayUrl = "";
     var apiKey = "";
     var messageTemplate = "Dear Parent, {studentName} of class {className} was absent on {date}.";
@@ -1113,6 +1123,13 @@ actor {
   let leaveIdCounter = { var value = 1 : Nat };
   // Notice board
   let notices = Map.empty<Nat, NoticeBoardTypes.Notice>();
+  // Blog state
+  let blogPosts = Map.empty<Text, BlogTypes.BlogPost>();
+  let blogComments = Map.empty<Text, BlogTypes.BlogComment>();
+  let blogModerationActions = Map.empty<Text, BlogTypes.ModerationAction>();
+  let nextBlogPostId = { var value = 1 : Nat };
+  let nextBlogCommentId = { var value = 1 : Nat };
+  let nextBlogModActionId = { var value = 1 : Nat };
   let noticeIdCounter = { var value = 1 : Nat };
   // Fee reminders
   let feeReminderConfigVar = { var config : ?FeeReminderTypes.FeeReminderConfig = null };
@@ -1132,7 +1149,7 @@ actor {
   // Seed defaults on first init (no-op if already populated)
   AuthLib.seedAdmin(appUsers, nextAppUserId);
   AuthLib.seedRolePermissions(rolePermissions);
-  include AuthMixin(appUsers, nextAppUserId, rolePermissions, userRoleMap);
+  include AuthMixin(appUsers, nextAppUserId, rolePermissions, userRoleMap, lockoutMap, auditLogs);
   include DeviceAttMixin(deviceAttendance, nextDeviceAttId, staffAttendance, nextStaffAttId, deviceSettings, { var value = activeSessionId }, deviceConfigs);
   include SmartExamMixin(smartExamTimetables, nextSmartExamId, examCalendarStore, nextExamCalId);
   include ClassTimetableMixin(classTimetables, classTtGenId, teacherTimetables, classLinksStore, globalPeriodConfigStore);
@@ -1161,10 +1178,27 @@ actor {
     holidays,
     schoolWorkingDaysConfig
   );
-  include SmsMixin(smsConfig);
+  // SmsAlertsMixin removed - not available
   include StaffLeaveMixin(staffLeaves, leaveIdCounter);
   include NoticeBoardMixin(notices, noticeIdCounter);
   include FeeReminderMixin(feeReminderConfigVar, feeReminderLogs, logIdCounter);
+  include BlogMixin(blogPosts, blogComments, blogModerationActions, nextBlogPostId, nextBlogCommentId, nextBlogModActionId, auditLogs, rolePermissions, userRoleMap);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // AUDIT LOG
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // resetAdminPassword is provided by AuthMixin
+
+  public query func getAuditLogsPaginated(
+    page : Nat,
+    pageSize : Nat,
+    filterAction : ?Text,
+    filterUserId : ?Text,
+    filterModuleName : ?Text
+  ) : async AuthTypes.PaginatedAuditLogs {
+    AuthLib.getPaginatedAuditLogs(auditLogs, page, pageSize, filterAction, filterUserId, filterModuleName)
+  };
 
   // ═══════════════════════════════════════════════════════════════════════════
   // SCHOOL INFO
@@ -4253,14 +4287,15 @@ actor {
 
   /// Primary login endpoint — performs lazy account creation for Student/Parent/Staff.
   /// Student: username=admNo, password=DOB as ddmmyyyy; Parent: username=mobileNo, password=psmkgs;
-  /// Staff/Teacher/Accountant: username=email(lower), password=mobileNumber; Admin: username=admin, password=admin123.
-  public shared func loginUser(
+  /// Admin: username=admin, password=Admin@123.
+  public shared func loginUserMain(
     username : Text,
     password : Text,
-  ) : async { #ok : { userId : Nat; username : Text; role : Text }; #err : Text } {
+  ) : async { #ok : { userId : Nat; username : Text; role : Text }; #err : Text; #locked : { remainingSeconds : Nat; message : Text } } {
     // 1. Try direct appUsers lookup first (fast path for admin and pre-seeded users)
-    switch (AuthLib.login(appUsers, username, password)) {
+    switch (AuthLib.login(appUsers, lockoutMap, username, password)) {
       case (#ok(r)) { return #ok(r) };
+      case (#locked(l)) { return #locked(l) };
       case (#err(_)) {};
     };
 
@@ -4277,7 +4312,7 @@ actor {
             switch (appUsers.get(s.admNo)) { case (?u) u.id.toText(); case null "" },
             #Student
           );
-          return AuthLib.login(appUsers, username, password)
+          return AuthLib.login(appUsers, lockoutMap, username, password)
         };
         return #err("Invalid username or password")
       };
@@ -4299,7 +4334,7 @@ actor {
             switch (appUsers.get(username)) { case (?u) u.id.toText(); case null "" },
             #Parent
           );
-          return AuthLib.login(appUsers, username, password)
+          return AuthLib.login(appUsers, lockoutMap, username, password)
         };
         return #err("Invalid username or password")
       };
@@ -4337,7 +4372,7 @@ actor {
             switch (appUsers.get(emailLower2)) { case (?u) u.id.toText(); case null "" },
             staffRole2
           );
-          return AuthLib.login(appUsers, emailLower2, password)
+          return AuthLib.login(appUsers, lockoutMap, emailLower2, password)
         };
         return #err("Invalid username or password")
       };
@@ -4355,10 +4390,11 @@ actor {
   public shared func loginUserWithLookup(
     username : Text,
     password : Text,
-  ) : async { #ok : { userId : Nat; username : Text; role : Text }; #err : Text } {
+  ) : async { #ok : { userId : Nat; username : Text; role : Text }; #err : Text; #locked : { remainingSeconds : Nat; message : Text } } {
     // 1. Try direct appUsers lookup first (fast path)
-    switch (AuthLib.login(appUsers, username, password)) {
+    switch (AuthLib.login(appUsers, lockoutMap, username, password)) {
       case (#ok(r)) { return #ok(r) };
+      case (#locked(l)) { return #locked(l) };
       case (#err(_)) {};
     };
 
@@ -4376,7 +4412,7 @@ actor {
             switch (appUsers.get(s.admNo)) { case (?u) u.id.toText(); case null "" },
             #Student
           );
-          return AuthLib.login(appUsers, username, password);
+          return AuthLib.login(appUsers, lockoutMap, username, password);
         };
         return #err("Invalid username or password")
       };
@@ -4399,7 +4435,7 @@ actor {
             switch (appUsers.get(username)) { case (?u) u.id.toText(); case null "" },
             #Parent
           );
-          return AuthLib.login(appUsers, username, password);
+          return AuthLib.login(appUsers, lockoutMap, username, password);
         };
         return #err("Invalid username or password")
       };
@@ -4438,7 +4474,7 @@ actor {
             switch (appUsers.get(emailLower)) { case (?u) u.id.toText(); case null "" },
             staffRole
           );
-          return AuthLib.login(appUsers, emailLower, password);
+          return AuthLib.login(appUsers, lockoutMap, emailLower, password);
         };
         return #err("Invalid username or password")
       };
@@ -4465,14 +4501,14 @@ actor {
   // AUDIT LOGS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  public shared func addAuditLog(userId : Text, action : Text, moduleName : Text, details : Text) : async AuditLog {
+  public shared func addAuditLogMain(userId : Text, action : Text, moduleName : Text, details : Text) : async AuditLog {
     let id = genId();
     let log : AuditLog = { id; userId; action; moduleName; details; timestamp = Time.now() };
     auditLogs.add(id, log);
     log
   };
 
-  public query func getAuditLogs(moduleName : ?Text, limit : Nat) : async [AuditLog] {
+  public query func getAuditLogsMain(moduleName : ?Text, limit : Nat) : async [AuditLog] {
     let all = auditLogs.values()
       |> List.fromIter<AuditLog>(_)
       |> _.filter(func(l : AuditLog) : Bool {
@@ -6253,6 +6289,11 @@ actor {
       phone   = schoolInfo.phone;
       email   = schoolInfo.email;
       website = schoolInfo.website;
+      facebook = schoolInfo.facebook;
+      twitter = schoolInfo.twitter;
+      instagram = schoolInfo.instagram;
+      linkedin = schoolInfo.linkedin;
+      youtube = schoolInfo.youtube;
     };
 
     {
@@ -6776,6 +6817,11 @@ actor {
           phone    = si.phone;
           email    = si.email;
           website  = si.website;
+          facebook = si.facebook;
+          twitter = si.twitter;
+          instagram = si.instagram;
+          linkedin = si.linkedin;
+          youtube = si.youtube;
         };
       };
       case null {};
@@ -7394,6 +7440,11 @@ actor {
       phone   = schoolInfo.phone;
       email   = schoolInfo.email;
       website = schoolInfo.website;
+      facebook = schoolInfo.facebook;
+      twitter = schoolInfo.twitter;
+      instagram = schoolInfo.instagram;
+      linkedin = schoolInfo.linkedin;
+      youtube = schoolInfo.youtube;
     };
 
     {
@@ -7577,7 +7628,7 @@ actor {
     switch (appUsers.get("admin")) {
       case null {
         // Admin entry missing; allow reset only with default password
-        if (adminPassword != "admin123") {
+        if (adminPassword != "Admin@123") {
           return #err("Invalid admin credentials")
         };
       };
@@ -7702,7 +7753,7 @@ actor {
     // Persist the active session ID so the app immediately recognises it after reset
     activeSessionId := sess2Id;
 
-    #ok("Factory reset complete. All data cleared. Default sessions (2024-25, 2025-26) and admin account (admin/admin123) restored.")
+    #ok("Factory reset complete. All data cleared. Default sessions (2024-25, 2025-26) and admin account (admin/Admin@123) restored.")
   };
 
   // ─── CREDENTIAL MANAGEMENT ──────────────────────────────────────────────

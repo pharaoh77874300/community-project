@@ -622,20 +622,30 @@ type SchoolInfoRow =
    about: text;
    address: text;
    email: text;
+   facebook: opt text;
+   instagram: opt text;
+   linkedin: opt text;
    name: text;
    phone: text;
    photoUrl: opt text;
+   twitter: opt text;
    website: opt text;
+   youtube: opt text;
  };
 type SchoolInfo = 
  record {
    about: text;
    address: text;
    email: text;
+   facebook: opt text;
+   instagram: opt text;
+   linkedin: opt text;
    name: text;
    phone: text;
    photoUrl: opt text;
+   twitter: opt text;
    website: opt text;
+   youtube: opt text;
  };
 type RouteRow = 
  record {
@@ -823,6 +833,13 @@ type PromClassLevel =
    PlayWay;
    UKG;
  };
+type PostStatus = 
+ variant {
+   draft;
+   pending;
+   published;
+   unpublished;
+ };
 type PickupPointRow = 
  record {
    id: text;
@@ -915,10 +932,32 @@ type PayrollCalculation =
    workingDays: nat;
    year: nat;
  };
+type PasswordStrengthResult = 
+ record {
+   failedRules: vec text;
+   labelText: text;
+   passedRules: vec text;
+   score: nat;
+ };
+type PasswordPolicy = 
+ record {
+   minLength: nat;
+   requireDigit: bool;
+   requireLowercase: bool;
+   requireSpecial: bool;
+   requireUppercase: bool;
+ };
 type PaidLeaveConfig = 
  record {
    daysPerMonth: float64;
    updatedAt: int;
+ };
+type PaginatedAuditLogs = 
+ record {
+   logs: vec AuditLog;
+   page: nat;
+   pageSize: nat;
+   total: nat;
  };
 type OtherFeeRow = 
  record {
@@ -1012,8 +1051,32 @@ type ModulePermission =
    canDelete: bool;
    canEdit: bool;
    canExport: bool;
+   canManageBlog: bool;
    canView: bool;
    moduleId: text;
+ };
+type ModerationTargetType = 
+ variant {
+   comment;
+   post;
+ };
+type ModerationActionType = 
+ variant {
+   approve;
+   delete;
+   reject;
+   unpublish;
+ };
+type ModerationAction = 
+ record {
+   action: ModerationActionType;
+   actorId: text;
+   actorName: text;
+   id: text;
+   reason: text;
+   targetId: text;
+   targetType: ModerationTargetType;
+   timestamp: int;
  };
 type MessageTemplate = 
  record {
@@ -1032,6 +1095,19 @@ type MCQQuestion =
    marks: nat;
    options: vec text;
    question: text;
+ };
+type LoginResult = 
+ variant {
+   err: text;
+   locked: record {
+             message: text;
+             remainingSeconds: nat;
+           };
+   ok: record {
+         role: text;
+         userId: nat;
+         username: text;
+       };
  };
 type LeaveStatus = 
  variant {
@@ -1759,6 +1835,12 @@ type CopyResult =
    errors: vec text;
    skipped: nat;
  };
+type CommentStatus = 
+ variant {
+   approved;
+   pending;
+   rejected;
+ };
 type ClassTimetableEntry = 
  record {
    classLevel: ClassLevel;
@@ -1966,6 +2048,28 @@ type Book =
    title: text;
    totalCopies: nat;
  };
+type BlogPost = 
+ record {
+   authorId: text;
+   authorName: text;
+   authorRole: text;
+   content: text;
+   createdAt: int;
+   id: text;
+   status: PostStatus;
+   title: text;
+   updatedAt: int;
+ };
+type BlogComment = 
+ record {
+   authorId: text;
+   authorName: text;
+   content: text;
+   createdAt: int;
+   id: text;
+   postId: text;
+   status: CommentStatus;
+ };
 type BackupSettings = 
  record {
    backupGmail: opt text;
@@ -2109,6 +2213,7 @@ type AttendanceBreakdownRow =
  };
 type AppUser = 
  record {
+   contactInfo: opt text;
    id: nat;
    isActive: bool;
    passwordHash: text;
@@ -2200,7 +2305,9 @@ service : {
   addAlumni: (fullName: text, graduationYear: text, className: text,
    currentOccupation: opt text, currentCity: opt text, mobile: opt text,
    email: opt text, photoUrl: opt text) -> (AlumniRecord);
-  addAuditLog: (userId: text, action: text, moduleName: text, details:
+  addAuditLog: (actorId: text, action: text, moduleName: text, details:
+   text) -> ();
+  addAuditLogMain: (userId: text, action: text, moduleName: text, details:
    text) -> (AuditLog);
   addBook: (isbn: text, title: text, author: text, publisher: opt text,
    category: text, totalCopies: nat, shelfLocation: opt text, photoUrl:
@@ -2300,6 +2407,8 @@ service : {
                              err: text;
                              ok: nat;
                            });
+  /// A single part of a subject (e.g. English Part 1, English Part 2).
+  /// Marks are assigned per-part but combined for the final result.
   applyGlobalPeriodConfigToAll: (forceAll: bool) ->
    (variant {
       err: text;
@@ -2372,6 +2481,7 @@ service : {
              sent: nat;
              skipped: nat;
            });
+  checkPasswordStrength: (password: text) -> (PasswordStrengthResult) query;
   checkPermission: (userId: text, moduleId: text, action: text) ->
    (bool) query;
   /// Admin confirms a payment by UTR number (for manual GPay / UPI bank transfers).
@@ -2393,6 +2503,8 @@ service : {
   createChatRoom: (name: text, roomType: ChatRoomType, members: vec text,
    createdBy: text) -> (ChatRoom);
   createClassTimetable: (timetable: ClassTimetable) -> (ClassTimetable);
+  createComment: (postId: text, authorId: text, authorName: text, content:
+   text) -> (BlogComment);
   createExamTimetable: (examName: text, session: text, classLevel:
    ClassLevel, schedule: vec ExamScheduleEntry) -> (ExamTimetable);
   /// Returns a full snapshot of all stable storage as a BackupPayload.
@@ -2404,6 +2516,14 @@ service : {
   createOnlineExam: (title: text, classLevel: ClassLevel, subjectId:
    opt text, durationMinutes: nat, questions: vec MCQQuestion, startTime:
    opt text, endTime: opt text, createdBy: text) -> (OnlineExam);
+  createOrUpdateUser: (actorUsername: text, username: text, password: 
+   text, role: text, isActive: bool, contactInfo: opt text) ->
+   (variant {
+      err: text;
+      ok: nat;
+    });
+  createPost: (title: text, content: text, authorId: text, authorName: 
+   text, authorRole: text) -> (BlogPost);
   createSection: (classLevel: ClassLevel, sectionName: text, roomNo:
    opt text, teacherId: opt text) -> (variant {
                                         err: text;
@@ -2435,6 +2555,7 @@ service : {
   deleteCertificateTemplate: (id: text) -> (bool);
   deleteChapter: (id: text) -> ();
   deleteClassTimetable: (id: text) -> (bool);
+  deleteComment: (id: text) -> (bool);
   deleteEsslDevice: (id: text) -> (variant {
                                      err: text;
                                      ok: text;
@@ -2461,6 +2582,7 @@ service : {
                               });
   deletePayment: (id: text) -> ();
   deletePickupPoint: (id: text) -> ();
+  deletePost: (actorId: text, id: text) -> (bool);
   deletePromiseDate: (id: text) -> (bool);
   deleteRoute: (id: text) -> ();
   deleteSection: (id: text) -> (variant {
@@ -2615,7 +2737,14 @@ service : {
              }) query;
   getAttendanceSummaryToday: (date: text, session: text) ->
    (AttendanceSummaryToday) query;
-  getAuditLogs: (moduleName: opt text, limit: nat) -> (vec AuditLog) query;
+  getAuditLogs: () -> (vec AuditLog) query;
+  getAuditLogsByAction: (action: text) -> (vec AuditLog) query;
+  getAuditLogsByUser: (userId: text) -> (vec AuditLog) query;
+  getAuditLogsMain: (moduleName: opt text, limit: nat) ->
+   (vec AuditLog) query;
+  getAuditLogsPaginated: (page: nat, pageSize: nat, filterAction: opt text,
+   filterUserId: opt text, filterModuleName: opt text) ->
+   (PaginatedAuditLogs) query;
   /// Returns all auto-created credentials so admin can see username/password/role.
   getAutoCreatedCredentials: () ->
    (vec record {
@@ -2678,6 +2807,7 @@ service : {
         }) query;
   getClassTimetableById: (id: text) -> (opt ClassTimetable) query;
   getClassTimetables: (sessionId: opt text) -> (vec ClassTimetable) query;
+  getCommentsForPost: (postId: text) -> (vec BlogComment) query;
   /// Returns the auto-created credentials for a student or staff by entityId.
   /// Pass "par_<studentId>" to get the parent credentials for a student.
   getCredentialByEntityId: (entityId: text) ->
@@ -2767,13 +2897,14 @@ service : {
   /// Filters examCalendarStore by sessionId (exact match or null entries excluded).
   getExamCalendarEntries: (sessionId: text) -> (vec ExamCalendarEntry) query;
   getExamConfigs: (sessionId: text, classId: text) -> (vec ExamConfig) query;
+  /// Extended subject view returned by getSubjectsForClass / getSubjectsByMultipleClasses.
+  /// classIds are section-IDs OR ClassLevel text keys assigned to this subject.
+  /// Backward-compatible with Subject — all extra fields have defaults.
   getExamDatesForCalendar: () -> (vec ExamCalendarEntry) query;
   getExamMarksByClass: (examConfigId: text, classId: text) ->
    (vec ExamResultV2) query;
   getExamMarksForClass: (examConfigId: text, classId: text) ->
    (vec ExamResultV2) query;
-  /// Maps subjectId -> array of assigned ClassLevels (for multi-class subjects).
-  /// Stored separately to avoid schema migration on existing Subject records.
   getExamResultsByClass: (classId: text, sessionId: text, examConfigId:
    text) -> (vec ExamResultV2) query;
   getExamResultsByExam: (examConfigId: text) -> (vec ExamResultV2) query;
@@ -2845,6 +2976,12 @@ service : {
   getLeavesByStaff: (staffId: text) -> (vec StaffLeave) query;
   /// Returns legacy payroll records for a staff member.
   getLegacyPayrollByStaff: (staffId: text) -> (vec PayrollRecord) query;
+  getLockedAccountsAdmin: (actorUsername: text) ->
+   (vec record {
+          failedAttempts: nat;
+          remainingSeconds: nat;
+          username: text;
+        }) query;
   getLoginHints: () -> (vec record {
                               hint: text;
                               role: text;
@@ -2890,7 +3027,11 @@ service : {
   getOnlineExams: () -> (vec OnlineExam) query;
   getOrCreateActiveSession: () -> (opt AcademicSession);
   getOverdueBooks: () -> (vec BookIssue) query;
+  getPaginatedAuditLogs: (page: nat, pageSize: nat, filterAction: opt text,
+   filterUserId: opt text, filterModuleName: opt text) ->
+   (PaginatedAuditLogs) query;
   getPaidLeaveConfig: () -> (PaidLeaveConfig) query;
+  getPasswordPolicy: () -> (PasswordPolicy) query;
   getPaymentsByDate: (date: text) -> (vec FeePayment) query;
   getPaymentsByMonth: (month: text) -> (vec FeePayment) query;
   getPaymentsByStudent: (studentId: text) -> (vec FeePayment) query;
@@ -2919,6 +3060,7 @@ service : {
   getPickupPoints: (routeId: text) -> (vec PickupPoint) query;
   /// Alias — same as getPickupPoints; provided for frontend clarity.
   getPickupPointsByRoute: (routeId: text) -> (vec PickupPoint) query;
+  getPost: (id: text) -> (opt BlogPost) query;
   /// Return the student's old-balance from the session immediately prior to currentSession.
   /// Looks up studentOldBalances for any entry whose sessionId != currentSession belonging
   /// to this student; returns the most recently added one, or null if none.
@@ -2957,12 +3099,6 @@ service : {
   getSmartExamTimetableById: (id: nat) -> (opt SmartExamTimetable) query;
   getSmartExamTimetables: (sessionId: opt text) ->
    (vec SmartExamTimetable) query;
-  getSmsGatewayConfig: () ->
-   (record {
-      apiKey: text;
-      gatewayUrl: text;
-      messageTemplate: text;
-    }) query;
   getStaff: () -> (vec Staff) query;
   getStaffAttendanceBreakdown: (date: text) -> (StaffAttBreakdown) query;
   getStaffAttendanceByDate: (date: text) -> (vec StaffAttendanceRecord) query;
@@ -3214,17 +3350,26 @@ service : {
   isStaffOnLeave: (staffId: text, date: text) -> (bool) query;
   issueBook: (bookId: text, studentId: text, issueDate: text, dueDate:
    text) -> (BookIssue);
+  listComments: () -> (vec BlogComment) query;
   listMessageTemplates: () -> (vec MessageTemplate) query;
+  listModerationActions: () -> (vec ModerationAction) query;
   listOverduePromiseDates: (today: text) -> (vec PromiseDate) query;
+  listPosts: () -> (vec BlogPost) query;
+  listPostsByAuthor: (authorId: text) -> (vec BlogPost) query;
   listPromiseDates: (statusFilter: text) -> (vec PromiseDate) query;
   lockPayrollMonth: (staffId: text, month: nat, year: nat) ->
    (opt StaffPayrollRecord);
+  loginUser: (username: text, password: text) -> (LoginResult);
   /// Primary login endpoint — performs lazy account creation for Student/Parent/Staff.
   /// Student: username=admNo, password=DOB as ddmmyyyy; Parent: username=mobileNo, password=psmkgs;
-  /// Staff/Teacher/Accountant: username=email(lower), password=mobileNumber; Admin: username=admin, password=admin123.
-  loginUser: (username: text, password: text) ->
+  /// Admin: username=admin, password=Admin@123.
+  loginUserMain: (username: text, password: text) ->
    (variant {
       err: text;
+      locked: record {
+                message: text;
+                remainingSeconds: nat;
+              };
       ok: record {
             role: text;
             userId: nat;
@@ -3239,6 +3384,10 @@ service : {
   loginUserWithLookup: (username: text, password: text) ->
    (variant {
       err: text;
+      locked: record {
+                message: text;
+                remainingSeconds: nat;
+              };
       ok: record {
             role: text;
             userId: nat;
@@ -3282,6 +3431,10 @@ service : {
                              fixed: nat;
                              skipped: nat;
                            });
+  moderateComment: (commentId: text, action: ModerationActionType, actorId:
+   text, actorName: text, reason: text) -> (opt BlogComment);
+  moderatePost: (postId: text, action: ModerationActionType, actorId: 
+   text, actorName: text, reason: text) -> (opt BlogPost);
   postNotice: (title: text, content: text, scopeType: text, scopeValue: 
    text, postedBy: text, postedByRole: text, expiresAt: opt int) ->
    (variant {
@@ -3344,12 +3497,16 @@ service : {
       err: text;
       ok: PromiseDate;
     });
+  resetAdminPassword: (actorUsername: text) -> (variant {
+                                                  err: text;
+                                                  ok;
+                                                });
   resetUserPassword: (username: text, newPassword: text) ->
    (variant {
       err: text;
       ok;
     });
-  resetUserPasswordAdmin: (adminUsername: text, targetUsername: text,
+  resetUserPasswordAdmin: (actorUsername: text, targetUsername: text,
    newPassword: text) -> (variant {
                             err: text;
                             ok;
@@ -3443,7 +3600,8 @@ service : {
   setActiveDevice: (deviceId: text) -> ();
   setActiveSession: (id: text) -> ();
   setActiveTemplate: (templateId: text, printType: text) -> ();
-  setAppUserActive: (username: text, isActive: bool) -> (bool);
+  setAppUserActive: (actorUsername: text, username: text, isActive: bool) ->
+   (bool);
   setBackgroundAttendance: (enabled: bool) -> ();
   setBusActive: (busId: text, isActive: bool) -> ();
   setChapterClassLevel: (chapterId: text, classLevel: text) -> ();
@@ -3463,7 +3621,6 @@ service : {
   /// Sets the school's UPI ID (convenience wrapper around updateSettings).
   setSchoolUpiId: (upiId: text) -> ();
   setSchoolWorkingDays: (days: nat) -> (nat);
-  setSmsGatewayConfig: (gatewayUrl: text, apiKey: text, template: text) -> ();
   setStudentDiscount: (studentId: text, headingId: text, amount: nat, remark:
    opt text) -> (StudentDiscount);
   setStudentOldBalance: (studentId: text, sessionId: text, amount: float64,
@@ -3514,6 +3671,11 @@ service : {
              sent: nat;
              skipped: nat;
            });
+  unlockAccountAdmin: (actorUsername: text, targetUsername: text) ->
+   (variant {
+      err: text;
+      ok;
+    });
   updateAlumni: (id: text, fullName: text, graduationYear: text, className:
    text, currentOccupation: opt text, currentCity: opt text, mobile:
    opt text, email: opt text, photoUrl: opt text) -> ();
@@ -3571,6 +3733,8 @@ service : {
   updatePermissions: (id: text, permissions: vec text) -> ();
   updatePickupPoint: (id: text, name: text, timing: text, monthlyFare:
    float64, order: nat) -> ();
+  updatePost: (actorId: text, id: text, title: text, content: text) ->
+   (opt BlogPost);
   updatePromiseDateStatus: (id: text, status: text) ->
    (variant {
       err: text;
@@ -3581,7 +3745,7 @@ service : {
                                          nat;
                                        }, totalMarks: nat, percentage:
    float64, grade: text, rank: opt nat, remarks: opt text) -> ();
-  updateRolePermissions: (role: UserRole, permissions:
+  updateRolePermissions: (actorUsername: text, role: UserRole, permissions:
    vec ModulePermission) -> ();
   updateRoute: (id: text, routeName: text, routeNo: text, busNo: text,
    driverName: text, driverMobile: text, capacity: nat) -> ();
@@ -3647,8 +3811,6 @@ service : {
     });
   updateVirtualClass: (id: text, title: text, scheduledAt: text, meetingLink:
    text, durationMinutes: nat, isCompleted: bool) -> ();
-  upsertAppUser: (username: text, password: text, role: text, isActive:
-   bool) -> (nat);
   /// Admin verifies a UPI payment and records it as a fee payment.
   verifyUpiPayment: (utrNumber: text, verifiedBy: text, verifiedAt: text) ->
    (variant {

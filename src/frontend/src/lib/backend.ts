@@ -37,6 +37,12 @@ export const defaultSchoolInfo: SchoolInfo = {
   address: "123 Education Lane, Knowledge City, India - 110001",
   phone: "+91 98765 43210",
   email: "info@shubhschool.edu.in",
+  website: "",
+  facebook: "",
+  twitter: "",
+  instagram: "",
+  linkedin: "",
+  youtube: "",
 };
 
 export const defaultSettings: AppSettings = {

@@ -1,5 +1,6 @@
 import { createActor } from "@/backend";
 import type { ModulePermission } from "@/backend.d";
+import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,6 +96,7 @@ const MODULES = [
   { id: "examination", label: "Examination" },
   { id: "syllabus", label: "Syllabus" },
   { id: "chat", label: "Chat" },
+  { id: "blog", label: "Blog" },
 ];
 
 const AUDIT_LOGS: AuditLog[] = [];
@@ -387,6 +389,7 @@ function RolePermissionsTab() {
     setSaving(role);
     try {
       const perms: ModulePermission[] = MODULES.map((m) => ({
+        canManageBlog: !!matrix[role]?.[m.id]?.canManageBlog,
         moduleId: m.id,
         canView: !!matrix[role]?.[m.id]?.canView,
         canCreate: !!matrix[role]?.[m.id]?.canCreate,
@@ -394,7 +397,11 @@ function RolePermissionsTab() {
         canDelete: !!matrix[role]?.[m.id]?.canDelete,
         canExport: !!matrix[role]?.[m.id]?.canExport,
       }));
-      await actor.updateRolePermissions(role as never, perms);
+      await actor.updateRolePermissions(
+        (useAppStore.getState().currentUser as any)?.username || "admin",
+        role as never,
+        perms,
+      );
       toast.success(`Permissions saved for ${role}`);
     } catch (err) {
       toast.error(
@@ -808,17 +815,26 @@ function UserAccountsTab() {
         // Staff: username = email (form.username), password = mobile (form.password)
         const isStudentRole = form.role === "Student";
         const isParentRole = form.role === "Parent";
-        const effectivePassword = isParentRole
+        const _effectivePassword = isParentRole
           ? "psmkgs"
           : form.password.trim() || "changeme";
 
         if (actor) {
-          await actor.upsertAppUser(
+          const userResult = await actor.createUser(
             form.username,
-            effectivePassword,
+            form.username,
+            form.fullName,
             form.role,
-            form.isActive,
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
           );
+          if (userResult.__kind__ === "err") {
+            throw new Error(userResult.err);
+          }
           await qc.invalidateQueries({ queryKey: ["users"] });
           toast.success(`User "${form.username}" created successfully`);
 
@@ -1332,6 +1348,9 @@ function UserAccountsTab() {
                           )}
                         </button>
                       </div>
+                      <div className="mt-2">
+                        <PasswordStrengthMeter password={form.password} />
+                      </div>
                       <p className="text-[10px] text-muted-foreground">
                         Student logs in with admission number + this DOB
                         password
@@ -1366,6 +1385,9 @@ function UserAccountsTab() {
                             <Eye size={14} />
                           )}
                         </button>
+                      </div>
+                      <div className="mt-2">
+                        <PasswordStrengthMeter password={form.password} />
                       </div>
                       <p className="text-[10px] text-muted-foreground">
                         Staff logs in with email + mobile number as password

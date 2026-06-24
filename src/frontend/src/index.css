@@ -364,3 +364,47 @@ dialog,
   page-break-after: always;
   break-after: page;
 }
+
+.blog-post-card {
+  @apply bg-card border border-border rounded-lg p-5 shadow-sm transition-smooth hover:shadow-elevated hover:border-primary/30;
+}
+
+.blog-post-card .post-title {
+  @apply font-display text-xl font-semibold text-foreground leading-tight;
+}
+
+.blog-post-card .post-meta {
+  @apply flex items-center gap-2 text-sm text-muted-foreground mt-1;
+}
+
+.blog-post-card .post-excerpt {
+  @apply text-sm text-foreground mt-3 line-clamp-3;
+}
+
+.blog-author-avatar {
+  @apply w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold text-primary;
+}
+
+.blog-comment-card {
+  @apply bg-muted/30 border border-border rounded-lg p-4;
+}
+
+.blog-comment-card .comment-author {
+  @apply font-semibold text-sm text-foreground;
+}
+
+.blog-comment-card .comment-body {
+  @apply text-sm text-foreground mt-1;
+}
+
+.blog-comment-card .comment-meta {
+  @apply text-xs text-muted-foreground mt-1;
+}
+
+.blog-moderation-badge {
+  @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-destructive/10 text-destructive border border-destructive/20;
+}
+
+.blog-draft-badge {
+  @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border border-border;
+}

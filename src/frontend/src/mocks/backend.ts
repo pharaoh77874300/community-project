@@ -24,6 +24,11 @@ export const mockBackend = {
     phone: "+91 98765 43210",
     email: "info@shubhschool.edu.in",
     website: undefined,
+    facebook: undefined,
+    twitter: undefined,
+    instagram: undefined,
+    linkedin: undefined,
+    youtube: undefined,
   }),
   updateSchoolInfo: async () => undefined,
   getSettings: async () => ({

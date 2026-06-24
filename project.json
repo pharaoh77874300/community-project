@@ -1,20 +1,21 @@
 {
-  "overview": "Shubh School ERP - comprehensive school management system with fee management, attendance, academics, and session tracking.",
+  "overview": "Shubh School ERP is a school management system with hardened security features including password strength feedback, account lockout, session expiry on tab close, RBAC, audit logs, and field encryption.",
   "features": [
-    "Session sync across all modules",
-    "ESSL biometric attendance with auto-sync",
-    "Old year dues carry-forward with real amounts",
-    "Academic calendar auto-sync to student dashboard",
-    "Enrolled student count by class and section",
-    "Persistent draft data"
+    "Password strength meter with real-time feedback",
+    "Account lockout after failed logins with admin unlock",
+    "Session expiry on browser tab close",
+    "Tightened role-based access control",
+    "Admin audit log page",
+    "Encryption for sensitive fields"
   ],
-  "category": "erp",
+  "category": "productivity",
   "tags": [
     "school",
-    "education",
-    "attendance",
-    "fees",
-    "academics"
+    "erp",
+    "security",
+    "rbac",
+    "audit",
+    "encryption"
   ],
-  "last_updated": "2026-06-01T10:23:25.666Z"
+  "last_updated": "2026-06-23T13:50:05.674Z"
 }

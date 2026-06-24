@@ -503,6 +503,32 @@ interface AppState {
   setDashboardWidgetOrder: (order: string[]) => void;
 }
 
+import type { StateStorage, StorageValue } from "zustand/middleware";
+
+// Custom sessionStorage adapter for Zustand persist
+const sessionStorageAdapter: StateStorage = {
+  getItem: (name): Promise<string | null> => {
+    try {
+      const item = sessionStorage.getItem(name);
+      return Promise.resolve(item);
+    } catch {
+      return Promise.resolve(null);
+    }
+  },
+  setItem: (name, value): Promise<void> => {
+    try {
+      sessionStorage.setItem(name, value);
+    } catch {}
+    return Promise.resolve();
+  },
+  removeItem: (name): Promise<void> => {
+    try {
+      sessionStorage.removeItem(name);
+    } catch {}
+    return Promise.resolve();
+  },
+};
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -556,13 +582,13 @@ export const useAppStore = create<AppState>()(
         set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
       setSidebarCollapsed: (value) => set({ isSidebarCollapsed: value }),
       logout: () => {
-        // Clear localStorage session key so loadSession() cannot re-hydrate
+        // Clear sessionStorage session key so loadSession() cannot re-hydrate
         try {
-          localStorage.removeItem("shubh-erp-session");
+          sessionStorage.removeItem("shubh-erp-session");
         } catch {}
-        // Clear the Zustand persist snapshot so isAuthenticated doesn't come back from storage
+        // Clear the Zustand persist snapshot from sessionStorage so isAuthenticated doesn't come back from storage
         try {
-          localStorage.removeItem("shubh-erp-store");
+          sessionStorage.removeItem("shubh-erp-store");
         } catch {}
         set({
           isAuthenticated: false,
@@ -592,17 +618,17 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "shubh-erp-store",
-      partialize: (state) => ({
-        // Session fields are intentionally excluded from persistence.
-        // currentSession / activeSessionId / sessions must always come from the backend.
-        currentRole: state.currentRole,
-        isSidebarCollapsed: state.isSidebarCollapsed,
-        isAuthenticated: state.isAuthenticated,
-        currentUser: state.currentUser,
-        discounts: state.discounts,
-        currentTheme: state.currentTheme,
-        dashboardWidgetOrder: state.dashboardWidgetOrder,
-      }),
+      storage: sessionStorageAdapter as any,
+      partialize: (state): Partial<AppState> =>
+        ({
+          currentRole: state.currentRole,
+          isSidebarCollapsed: state.isSidebarCollapsed,
+          isAuthenticated: state.isAuthenticated,
+          currentUser: state.currentUser,
+          discounts: state.discounts,
+          currentTheme: state.currentTheme,
+          dashboardWidgetOrder: state.dashboardWidgetOrder,
+        }) as any,
     },
   ),
 );

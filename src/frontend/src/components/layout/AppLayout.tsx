@@ -1,3 +1,4 @@
+import { IdleTimeoutModal } from "@/components/IdleTimeoutModal";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
   useGetAllRoleModuleSettings,
   useSchoolInfo,
 } from "@/hooks/useBackend";
+import { useIdleTimeout } from "@/hooks/useIdleTimeout";
 import { cn, getInitials } from "@/lib/utils";
 import { useAppStore, useUnreadCount } from "@/store/useAppStore";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
@@ -43,12 +45,14 @@ import {
   IndianRupee,
   LayoutDashboard,
   Library,
+  Lock,
   LogOut,
   Megaphone,
   Menu,
   MessageCircle,
   MessageSquare,
   Package,
+  ScrollText,
   Settings,
   TrendingUp,
   UserCog,
@@ -90,6 +94,8 @@ const MODULE_HREF_MAP: Record<string, string> = {
   expenses: "/expenses",
   settings: "/settings",
   users: "/users",
+  "audit-logs": "/audit-logs",
+  "locked-accounts": "/locked-accounts",
   timetable: "/timetable",
   examination: "/examinations",
   syllabus: "/syllabus",
@@ -151,6 +157,8 @@ const ROUTE_ROLES: Record<string, string[]> = {
   ],
   "/staff-leave": ["Admin", "SuperAdmin", "Accountant", "Teacher"],
   "/essl-device": ["Admin", "SuperAdmin"],
+  "/audit-logs": ["Admin", "SuperAdmin"],
+  "/locked-accounts": ["Admin", "SuperAdmin"],
 };
 
 const NAV_GROUPS: NavGroup[] = [
@@ -371,6 +379,18 @@ const NAV_GROUPS: NavGroup[] = [
         icon: Users2,
         roles: ["Admin", "SuperAdmin", "Teacher"],
       },
+      {
+        label: "Audit Logs",
+        href: "/audit-logs",
+        icon: ScrollText,
+        roles: ["Admin", "SuperAdmin"],
+      },
+      {
+        label: "Locked Accounts",
+        href: "/locked-accounts",
+        icon: Lock,
+        roles: ["Admin", "SuperAdmin"],
+      },
       { label: "Help & Guide", href: "/help", icon: HelpCircle },
     ],
   },
@@ -533,6 +553,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const unreadCount = useUnreadCount();
   const activeSessionName = useAppStore((s) => s.currentSession);
   const { actor, isFetching } = useBackendActor();
+  const { showWarning, stayActive, performLogout } = useIdleTimeout();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -922,6 +943,11 @@ export function AppLayout({ children }: AppLayoutProps) {
           <main className="flex-1 overflow-auto bg-background">{children}</main>
         </div>
       </div>
+      <IdleTimeoutModal
+        open={showWarning}
+        onStayActive={stayActive}
+        onLogout={performLogout}
+      />
       <Toaster position="top-right" richColors />
     </TooltipProvider>
   );

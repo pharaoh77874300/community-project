@@ -377,6 +377,12 @@ export const FullPayrollRecord = IDL.Record({
   'basicSalary' : IDL.Float64,
   'deductibleDays' : IDL.Nat,
 });
+export const PasswordStrengthResult = IDL.Record({
+  'labelText' : IDL.Text,
+  'score' : IDL.Nat,
+  'passedRules' : IDL.Vec(IDL.Text),
+  'failedRules' : IDL.Vec(IDL.Text),
+});
 export const CopyResult = IDL.Record({
   'skipped' : IDL.Nat,
   'errors' : IDL.Vec(IDL.Text),
@@ -413,6 +419,20 @@ export const ChatRoom = IDL.Record({
   'createdAt' : IDL.Int,
   'createdBy' : IDL.Text,
   'roomType' : ChatRoomType,
+});
+export const CommentStatus = IDL.Variant({
+  'pending' : IDL.Null,
+  'approved' : IDL.Null,
+  'rejected' : IDL.Null,
+});
+export const BlogComment = IDL.Record({
+  'id' : IDL.Text,
+  'status' : CommentStatus,
+  'content' : IDL.Text,
+  'authorId' : IDL.Text,
+  'createdAt' : IDL.Int,
+  'authorName' : IDL.Text,
+  'postId' : IDL.Text,
 });
 export const ExamScheduleEntry = IDL.Record({
   'startTime' : IDL.Text,
@@ -846,12 +866,17 @@ export const FeePlanRow = IDL.Record({
   'classLevel' : ClassLevel,
 });
 export const SchoolInfoRow = IDL.Record({
+  'linkedin' : IDL.Opt(IDL.Text),
   'about' : IDL.Text,
+  'twitter' : IDL.Opt(IDL.Text),
+  'instagram' : IDL.Opt(IDL.Text),
   'name' : IDL.Text,
   'photoUrl' : IDL.Opt(IDL.Text),
   'email' : IDL.Text,
   'website' : IDL.Opt(IDL.Text),
+  'facebook' : IDL.Opt(IDL.Text),
   'address' : IDL.Text,
+  'youtube' : IDL.Opt(IDL.Text),
   'phone' : IDL.Text,
 });
 export const BookRow = IDL.Record({
@@ -939,6 +964,23 @@ export const OnlineExam = IDL.Record({
   'subjectId' : IDL.Opt(IDL.Text),
   'questions' : IDL.Vec(MCQQuestion),
   'classLevel' : ClassLevel,
+});
+export const PostStatus = IDL.Variant({
+  'pending' : IDL.Null,
+  'published' : IDL.Null,
+  'unpublished' : IDL.Null,
+  'draft' : IDL.Null,
+});
+export const BlogPost = IDL.Record({
+  'id' : IDL.Text,
+  'status' : PostStatus,
+  'title' : IDL.Text,
+  'content' : IDL.Text,
+  'authorId' : IDL.Text,
+  'createdAt' : IDL.Int,
+  'authorName' : IDL.Text,
+  'authorRole' : IDL.Text,
+  'updatedAt' : IDL.Int,
 });
 export const Section = IDL.Record({
   'id' : IDL.Text,
@@ -1217,6 +1259,7 @@ export const UserRole = IDL.Variant({
 });
 export const AppUser = IDL.Record({
   'id' : IDL.Nat,
+  'contactInfo' : IDL.Opt(IDL.Text),
   'username' : IDL.Text,
   'role' : UserRole,
   'isActive' : IDL.Bool,
@@ -1264,6 +1307,12 @@ export const AttendanceSummaryToday = IDL.Record({
   'totalStaff' : IDL.Int,
   'presentStaff' : IDL.Int,
   'presentStudents' : IDL.Int,
+});
+export const PaginatedAuditLogs = IDL.Record({
+  'total' : IDL.Nat,
+  'logs' : IDL.Vec(AuditLog),
+  'page' : IDL.Nat,
+  'pageSize' : IDL.Nat,
 });
 export const BackupSchedule = IDL.Variant({
   'never' : IDL.Null,
@@ -1648,6 +1697,13 @@ export const PaidLeaveConfig = IDL.Record({
   'updatedAt' : IDL.Int,
   'daysPerMonth' : IDL.Float64,
 });
+export const PasswordPolicy = IDL.Record({
+  'requireUppercase' : IDL.Bool,
+  'requireSpecial' : IDL.Bool,
+  'requireDigit' : IDL.Bool,
+  'requireLowercase' : IDL.Bool,
+  'minLength' : IDL.Nat,
+});
 export const PayrollCalculation = IDL.Record({
   'month' : IDL.Nat,
   'faceCount' : IDL.Nat,
@@ -1707,6 +1763,7 @@ export const ModulePermission = IDL.Record({
   'canView' : IDL.Bool,
   'canDelete' : IDL.Bool,
   'canCreate' : IDL.Bool,
+  'canManageBlog' : IDL.Bool,
 });
 export const RolePermissions = IDL.Record({
   'moduleEnabled' : IDL.Vec(IDL.Tuple(IDL.Text, IDL.Bool)),
@@ -1714,12 +1771,17 @@ export const RolePermissions = IDL.Record({
   'modulePermissions' : IDL.Vec(ModulePermission),
 });
 export const SchoolInfo = IDL.Record({
+  'linkedin' : IDL.Opt(IDL.Text),
   'about' : IDL.Text,
+  'twitter' : IDL.Opt(IDL.Text),
+  'instagram' : IDL.Opt(IDL.Text),
   'name' : IDL.Text,
   'photoUrl' : IDL.Opt(IDL.Text),
   'email' : IDL.Text,
   'website' : IDL.Opt(IDL.Text),
+  'facebook' : IDL.Opt(IDL.Text),
   'address' : IDL.Text,
+  'youtube' : IDL.Opt(IDL.Text),
   'phone' : IDL.Text,
 });
 export const AppSettings = IDL.Record({
@@ -1841,6 +1903,26 @@ export const VirtualClass = IDL.Record({
   'classLevel' : ClassLevel,
   'scheduledAt' : IDL.Text,
 });
+export const ModerationActionType = IDL.Variant({
+  'reject' : IDL.Null,
+  'approve' : IDL.Null,
+  'delete' : IDL.Null,
+  'unpublish' : IDL.Null,
+});
+export const ModerationTargetType = IDL.Variant({
+  'post' : IDL.Null,
+  'comment' : IDL.Null,
+});
+export const ModerationAction = IDL.Record({
+  'id' : IDL.Text,
+  'action' : ModerationActionType,
+  'actorName' : IDL.Text,
+  'actorId' : IDL.Text,
+  'timestamp' : IDL.Int,
+  'targetType' : ModerationTargetType,
+  'targetId' : IDL.Text,
+  'reason' : IDL.Text,
+});
 export const PromiseDateStatus = IDL.Variant({
   'pending' : IDL.Null,
   'fulfilled' : IDL.Null,
@@ -1866,6 +1948,15 @@ export const PromiseDate = IDL.Record({
   'promisedDate' : IDL.Text,
   'amount' : IDL.Nat,
   'className' : IDL.Text,
+});
+export const LoginResult = IDL.Variant({
+  'ok' : IDL.Record({
+    'username' : IDL.Text,
+    'userId' : IDL.Nat,
+    'role' : IDL.Text,
+  }),
+  'err' : IDL.Text,
+  'locked' : IDL.Record({ 'message' : IDL.Text, 'remainingSeconds' : IDL.Nat }),
 });
 export const PayrollLeaveDeduction = IDL.Record({
   'staffName' : IDL.Text,
@@ -1990,7 +2081,8 @@ export const idlService = IDL.Service({
       [AlumniRecord],
       [],
     ),
-  'addAuditLog' : IDL.Func(
+  'addAuditLog' : IDL.Func([IDL.Text, IDL.Text, IDL.Text, IDL.Text], [], []),
+  'addAuditLogMain' : IDL.Func(
       [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
       [AuditLog],
       [],
@@ -2321,6 +2413,11 @@ export const idlService = IDL.Service({
       [IDL.Record({ 'skipped' : IDL.Nat, 'sent' : IDL.Nat })],
       [],
     ),
+  'checkPasswordStrength' : IDL.Func(
+      [IDL.Text],
+      [PasswordStrengthResult],
+      ['query'],
+    ),
   'checkPermission' : IDL.Func(
       [IDL.Text, IDL.Text, IDL.Text],
       [IDL.Bool],
@@ -2351,6 +2448,11 @@ export const idlService = IDL.Service({
       [],
     ),
   'createClassTimetable' : IDL.Func([ClassTimetable], [ClassTimetable], []),
+  'createComment' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [BlogComment],
+      [],
+    ),
   'createExamTimetable' : IDL.Func(
       [IDL.Text, IDL.Text, ClassLevel, IDL.Vec(ExamScheduleEntry)],
       [ExamTimetable],
@@ -2382,6 +2484,16 @@ export const idlService = IDL.Service({
         IDL.Text,
       ],
       [OnlineExam],
+      [],
+    ),
+  'createOrUpdateUser' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Bool, IDL.Opt(IDL.Text)],
+      [IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text })],
+      [],
+    ),
+  'createPost' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [BlogPost],
       [],
     ),
   'createSection' : IDL.Func(
@@ -2424,6 +2536,7 @@ export const idlService = IDL.Service({
   'deleteCertificateTemplate' : IDL.Func([IDL.Text], [IDL.Bool], []),
   'deleteChapter' : IDL.Func([IDL.Text], [], []),
   'deleteClassTimetable' : IDL.Func([IDL.Text], [IDL.Bool], []),
+  'deleteComment' : IDL.Func([IDL.Text], [IDL.Bool], []),
   'deleteEsslDevice' : IDL.Func(
       [IDL.Text],
       [IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text })],
@@ -2454,6 +2567,7 @@ export const idlService = IDL.Service({
     ),
   'deletePayment' : IDL.Func([IDL.Text], [], []),
   'deletePickupPoint' : IDL.Func([IDL.Text], [], []),
+  'deletePost' : IDL.Func([IDL.Text, IDL.Text], [IDL.Bool], []),
   'deletePromiseDate' : IDL.Func([IDL.Text], [IDL.Bool], []),
   'deleteRoute' : IDL.Func([IDL.Text], [], []),
   'deleteSection' : IDL.Func(
@@ -2684,9 +2798,23 @@ export const idlService = IDL.Service({
       [AttendanceSummaryToday],
       ['query'],
     ),
-  'getAuditLogs' : IDL.Func(
+  'getAuditLogs' : IDL.Func([], [IDL.Vec(AuditLog)], ['query']),
+  'getAuditLogsByAction' : IDL.Func([IDL.Text], [IDL.Vec(AuditLog)], ['query']),
+  'getAuditLogsByUser' : IDL.Func([IDL.Text], [IDL.Vec(AuditLog)], ['query']),
+  'getAuditLogsMain' : IDL.Func(
       [IDL.Opt(IDL.Text), IDL.Nat],
       [IDL.Vec(AuditLog)],
+      ['query'],
+    ),
+  'getAuditLogsPaginated' : IDL.Func(
+      [
+        IDL.Nat,
+        IDL.Nat,
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+      ],
+      [PaginatedAuditLogs],
       ['query'],
     ),
   'getAutoCreatedCredentials' : IDL.Func(
@@ -2806,6 +2934,11 @@ export const idlService = IDL.Service({
   'getClassTimetables' : IDL.Func(
       [IDL.Opt(IDL.Text)],
       [IDL.Vec(ClassTimetable)],
+      ['query'],
+    ),
+  'getCommentsForPost' : IDL.Func(
+      [IDL.Text],
+      [IDL.Vec(BlogComment)],
       ['query'],
     ),
   'getCredentialByEntityId' : IDL.Func(
@@ -3140,6 +3273,19 @@ export const idlService = IDL.Service({
       [IDL.Vec(PayrollRecord)],
       ['query'],
     ),
+  'getLockedAccountsAdmin' : IDL.Func(
+      [IDL.Text],
+      [
+        IDL.Vec(
+          IDL.Record({
+            'username' : IDL.Text,
+            'failedAttempts' : IDL.Nat,
+            'remainingSeconds' : IDL.Nat,
+          })
+        ),
+      ],
+      ['query'],
+    ),
   'getLoginHints' : IDL.Func(
       [],
       [IDL.Vec(IDL.Record({ 'hint' : IDL.Text, 'role' : IDL.Text }))],
@@ -3208,7 +3354,19 @@ export const idlService = IDL.Service({
   'getOnlineExams' : IDL.Func([], [IDL.Vec(OnlineExam)], ['query']),
   'getOrCreateActiveSession' : IDL.Func([], [IDL.Opt(AcademicSession)], []),
   'getOverdueBooks' : IDL.Func([], [IDL.Vec(BookIssue)], ['query']),
+  'getPaginatedAuditLogs' : IDL.Func(
+      [
+        IDL.Nat,
+        IDL.Nat,
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+      ],
+      [PaginatedAuditLogs],
+      ['query'],
+    ),
   'getPaidLeaveConfig' : IDL.Func([], [PaidLeaveConfig], ['query']),
+  'getPasswordPolicy' : IDL.Func([], [PasswordPolicy], ['query']),
   'getPaymentsByDate' : IDL.Func([IDL.Text], [IDL.Vec(FeePayment)], ['query']),
   'getPaymentsByMonth' : IDL.Func([IDL.Text], [IDL.Vec(FeePayment)], ['query']),
   'getPaymentsByStudent' : IDL.Func(
@@ -3271,6 +3429,7 @@ export const idlService = IDL.Service({
       [IDL.Vec(PickupPoint)],
       ['query'],
     ),
+  'getPost' : IDL.Func([IDL.Text], [IDL.Opt(BlogPost)], ['query']),
   'getPreviousSessionBalance' : IDL.Func(
       [IDL.Text, IDL.Text],
       [
@@ -3337,17 +3496,6 @@ export const idlService = IDL.Service({
   'getSmartExamTimetables' : IDL.Func(
       [IDL.Opt(IDL.Text)],
       [IDL.Vec(SmartExamTimetable)],
-      ['query'],
-    ),
-  'getSmsGatewayConfig' : IDL.Func(
-      [],
-      [
-        IDL.Record({
-          'messageTemplate' : IDL.Text,
-          'gatewayUrl' : IDL.Text,
-          'apiKey' : IDL.Text,
-        }),
-      ],
       ['query'],
     ),
   'getStaff' : IDL.Func([], [IDL.Vec(Staff)], ['query']),
@@ -3762,19 +3910,28 @@ export const idlService = IDL.Service({
       [BookIssue],
       [],
     ),
+  'listComments' : IDL.Func([], [IDL.Vec(BlogComment)], ['query']),
   'listMessageTemplates' : IDL.Func([], [IDL.Vec(MessageTemplate)], ['query']),
+  'listModerationActions' : IDL.Func(
+      [],
+      [IDL.Vec(ModerationAction)],
+      ['query'],
+    ),
   'listOverduePromiseDates' : IDL.Func(
       [IDL.Text],
       [IDL.Vec(PromiseDate)],
       ['query'],
     ),
+  'listPosts' : IDL.Func([], [IDL.Vec(BlogPost)], ['query']),
+  'listPostsByAuthor' : IDL.Func([IDL.Text], [IDL.Vec(BlogPost)], ['query']),
   'listPromiseDates' : IDL.Func([IDL.Text], [IDL.Vec(PromiseDate)], ['query']),
   'lockPayrollMonth' : IDL.Func(
       [IDL.Text, IDL.Nat, IDL.Nat],
       [IDL.Opt(StaffPayrollRecord)],
       [],
     ),
-  'loginUser' : IDL.Func(
+  'loginUser' : IDL.Func([IDL.Text, IDL.Text], [LoginResult], []),
+  'loginUserMain' : IDL.Func(
       [IDL.Text, IDL.Text],
       [
         IDL.Variant({
@@ -3784,6 +3941,10 @@ export const idlService = IDL.Service({
             'role' : IDL.Text,
           }),
           'err' : IDL.Text,
+          'locked' : IDL.Record({
+            'message' : IDL.Text,
+            'remainingSeconds' : IDL.Nat,
+          }),
         }),
       ],
       [],
@@ -3798,6 +3959,10 @@ export const idlService = IDL.Service({
             'role' : IDL.Text,
           }),
           'err' : IDL.Text,
+          'locked' : IDL.Record({
+            'message' : IDL.Text,
+            'remainingSeconds' : IDL.Nat,
+          }),
         }),
       ],
       [],
@@ -3850,6 +4015,16 @@ export const idlService = IDL.Service({
   'migrateUsernames' : IDL.Func(
       [],
       [IDL.Record({ 'fixed' : IDL.Nat, 'skipped' : IDL.Nat })],
+      [],
+    ),
+  'moderateComment' : IDL.Func(
+      [IDL.Text, ModerationActionType, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Opt(BlogComment)],
+      [],
+    ),
+  'moderatePost' : IDL.Func(
+      [IDL.Text, ModerationActionType, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Opt(BlogPost)],
       [],
     ),
   'postNotice' : IDL.Func(
@@ -3980,6 +4155,11 @@ export const idlService = IDL.Service({
   'reschedulePromiseDate' : IDL.Func(
       [IDL.Text, IDL.Text, IDL.Text],
       [IDL.Variant({ 'ok' : PromiseDate, 'err' : IDL.Text })],
+      [],
+    ),
+  'resetAdminPassword' : IDL.Func(
+      [IDL.Text],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
       [],
     ),
   'resetUserPassword' : IDL.Func(
@@ -4163,7 +4343,7 @@ export const idlService = IDL.Service({
   'setActiveDevice' : IDL.Func([IDL.Text], [], []),
   'setActiveSession' : IDL.Func([IDL.Text], [], []),
   'setActiveTemplate' : IDL.Func([IDL.Text, IDL.Text], [], []),
-  'setAppUserActive' : IDL.Func([IDL.Text, IDL.Bool], [IDL.Bool], []),
+  'setAppUserActive' : IDL.Func([IDL.Text, IDL.Text, IDL.Bool], [IDL.Bool], []),
   'setBackgroundAttendance' : IDL.Func([IDL.Bool], [], []),
   'setBusActive' : IDL.Func([IDL.Text, IDL.Bool], [], []),
   'setChapterClassLevel' : IDL.Func([IDL.Text, IDL.Text], [], []),
@@ -4187,7 +4367,6 @@ export const idlService = IDL.Service({
   'setPaidLeaveConfig' : IDL.Func([IDL.Float64], [PaidLeaveConfig], []),
   'setSchoolUpiId' : IDL.Func([IDL.Text], [], []),
   'setSchoolWorkingDays' : IDL.Func([IDL.Nat], [IDL.Nat], []),
-  'setSmsGatewayConfig' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [], []),
   'setStudentDiscount' : IDL.Func(
       [IDL.Text, IDL.Text, IDL.Nat, IDL.Opt(IDL.Text)],
       [StudentDiscount],
@@ -4249,6 +4428,11 @@ export const idlService = IDL.Service({
         ),
       ],
       [IDL.Record({ 'skipped' : IDL.Nat, 'sent' : IDL.Nat })],
+      [],
+    ),
+  'unlockAccountAdmin' : IDL.Func(
+      [IDL.Text, IDL.Text],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
       [],
     ),
   'updateAlumni' : IDL.Func(
@@ -4399,6 +4583,11 @@ export const idlService = IDL.Service({
       [],
       [],
     ),
+  'updatePost' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Opt(BlogPost)],
+      [],
+    ),
   'updatePromiseDateStatus' : IDL.Func(
       [IDL.Text, IDL.Text],
       [IDL.Variant({ 'ok' : PromiseDate, 'err' : IDL.Text })],
@@ -4418,7 +4607,7 @@ export const idlService = IDL.Service({
       [],
     ),
   'updateRolePermissions' : IDL.Func(
-      [UserRole, IDL.Vec(ModulePermission)],
+      [IDL.Text, UserRole, IDL.Vec(ModulePermission)],
       [],
       [],
     ),
@@ -4554,11 +4743,6 @@ export const idlService = IDL.Service({
   'updateVirtualClass' : IDL.Func(
       [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Nat, IDL.Bool],
       [],
-      [],
-    ),
-  'upsertAppUser' : IDL.Func(
-      [IDL.Text, IDL.Text, IDL.Text, IDL.Bool],
-      [IDL.Nat],
       [],
     ),
   'verifyUpiPayment' : IDL.Func(
@@ -4940,6 +5124,12 @@ export const idlFactory = ({ IDL }) => {
     'basicSalary' : IDL.Float64,
     'deductibleDays' : IDL.Nat,
   });
+  const PasswordStrengthResult = IDL.Record({
+    'labelText' : IDL.Text,
+    'score' : IDL.Nat,
+    'passedRules' : IDL.Vec(IDL.Text),
+    'failedRules' : IDL.Vec(IDL.Text),
+  });
   const CopyResult = IDL.Record({
     'skipped' : IDL.Nat,
     'errors' : IDL.Vec(IDL.Text),
@@ -4976,6 +5166,20 @@ export const idlFactory = ({ IDL }) => {
     'createdAt' : IDL.Int,
     'createdBy' : IDL.Text,
     'roomType' : ChatRoomType,
+  });
+  const CommentStatus = IDL.Variant({
+    'pending' : IDL.Null,
+    'approved' : IDL.Null,
+    'rejected' : IDL.Null,
+  });
+  const BlogComment = IDL.Record({
+    'id' : IDL.Text,
+    'status' : CommentStatus,
+    'content' : IDL.Text,
+    'authorId' : IDL.Text,
+    'createdAt' : IDL.Int,
+    'authorName' : IDL.Text,
+    'postId' : IDL.Text,
   });
   const ExamScheduleEntry = IDL.Record({
     'startTime' : IDL.Text,
@@ -5406,12 +5610,17 @@ export const idlFactory = ({ IDL }) => {
     'classLevel' : ClassLevel,
   });
   const SchoolInfoRow = IDL.Record({
+    'linkedin' : IDL.Opt(IDL.Text),
     'about' : IDL.Text,
+    'twitter' : IDL.Opt(IDL.Text),
+    'instagram' : IDL.Opt(IDL.Text),
     'name' : IDL.Text,
     'photoUrl' : IDL.Opt(IDL.Text),
     'email' : IDL.Text,
     'website' : IDL.Opt(IDL.Text),
+    'facebook' : IDL.Opt(IDL.Text),
     'address' : IDL.Text,
+    'youtube' : IDL.Opt(IDL.Text),
     'phone' : IDL.Text,
   });
   const BookRow = IDL.Record({
@@ -5499,6 +5708,23 @@ export const idlFactory = ({ IDL }) => {
     'subjectId' : IDL.Opt(IDL.Text),
     'questions' : IDL.Vec(MCQQuestion),
     'classLevel' : ClassLevel,
+  });
+  const PostStatus = IDL.Variant({
+    'pending' : IDL.Null,
+    'published' : IDL.Null,
+    'unpublished' : IDL.Null,
+    'draft' : IDL.Null,
+  });
+  const BlogPost = IDL.Record({
+    'id' : IDL.Text,
+    'status' : PostStatus,
+    'title' : IDL.Text,
+    'content' : IDL.Text,
+    'authorId' : IDL.Text,
+    'createdAt' : IDL.Int,
+    'authorName' : IDL.Text,
+    'authorRole' : IDL.Text,
+    'updatedAt' : IDL.Int,
   });
   const Section = IDL.Record({
     'id' : IDL.Text,
@@ -5771,6 +5997,7 @@ export const idlFactory = ({ IDL }) => {
   });
   const AppUser = IDL.Record({
     'id' : IDL.Nat,
+    'contactInfo' : IDL.Opt(IDL.Text),
     'username' : IDL.Text,
     'role' : UserRole,
     'isActive' : IDL.Bool,
@@ -5818,6 +6045,12 @@ export const idlFactory = ({ IDL }) => {
     'totalStaff' : IDL.Int,
     'presentStaff' : IDL.Int,
     'presentStudents' : IDL.Int,
+  });
+  const PaginatedAuditLogs = IDL.Record({
+    'total' : IDL.Nat,
+    'logs' : IDL.Vec(AuditLog),
+    'page' : IDL.Nat,
+    'pageSize' : IDL.Nat,
   });
   const BackupSchedule = IDL.Variant({
     'never' : IDL.Null,
@@ -6202,6 +6435,13 @@ export const idlFactory = ({ IDL }) => {
     'updatedAt' : IDL.Int,
     'daysPerMonth' : IDL.Float64,
   });
+  const PasswordPolicy = IDL.Record({
+    'requireUppercase' : IDL.Bool,
+    'requireSpecial' : IDL.Bool,
+    'requireDigit' : IDL.Bool,
+    'requireLowercase' : IDL.Bool,
+    'minLength' : IDL.Nat,
+  });
   const PayrollCalculation = IDL.Record({
     'month' : IDL.Nat,
     'faceCount' : IDL.Nat,
@@ -6261,6 +6501,7 @@ export const idlFactory = ({ IDL }) => {
     'canView' : IDL.Bool,
     'canDelete' : IDL.Bool,
     'canCreate' : IDL.Bool,
+    'canManageBlog' : IDL.Bool,
   });
   const RolePermissions = IDL.Record({
     'moduleEnabled' : IDL.Vec(IDL.Tuple(IDL.Text, IDL.Bool)),
@@ -6268,12 +6509,17 @@ export const idlFactory = ({ IDL }) => {
     'modulePermissions' : IDL.Vec(ModulePermission),
   });
   const SchoolInfo = IDL.Record({
+    'linkedin' : IDL.Opt(IDL.Text),
     'about' : IDL.Text,
+    'twitter' : IDL.Opt(IDL.Text),
+    'instagram' : IDL.Opt(IDL.Text),
     'name' : IDL.Text,
     'photoUrl' : IDL.Opt(IDL.Text),
     'email' : IDL.Text,
     'website' : IDL.Opt(IDL.Text),
+    'facebook' : IDL.Opt(IDL.Text),
     'address' : IDL.Text,
+    'youtube' : IDL.Opt(IDL.Text),
     'phone' : IDL.Text,
   });
   const AppSettings = IDL.Record({
@@ -6395,6 +6641,26 @@ export const idlFactory = ({ IDL }) => {
     'classLevel' : ClassLevel,
     'scheduledAt' : IDL.Text,
   });
+  const ModerationActionType = IDL.Variant({
+    'reject' : IDL.Null,
+    'approve' : IDL.Null,
+    'delete' : IDL.Null,
+    'unpublish' : IDL.Null,
+  });
+  const ModerationTargetType = IDL.Variant({
+    'post' : IDL.Null,
+    'comment' : IDL.Null,
+  });
+  const ModerationAction = IDL.Record({
+    'id' : IDL.Text,
+    'action' : ModerationActionType,
+    'actorName' : IDL.Text,
+    'actorId' : IDL.Text,
+    'timestamp' : IDL.Int,
+    'targetType' : ModerationTargetType,
+    'targetId' : IDL.Text,
+    'reason' : IDL.Text,
+  });
   const PromiseDateStatus = IDL.Variant({
     'pending' : IDL.Null,
     'fulfilled' : IDL.Null,
@@ -6420,6 +6686,18 @@ export const idlFactory = ({ IDL }) => {
     'promisedDate' : IDL.Text,
     'amount' : IDL.Nat,
     'className' : IDL.Text,
+  });
+  const LoginResult = IDL.Variant({
+    'ok' : IDL.Record({
+      'username' : IDL.Text,
+      'userId' : IDL.Nat,
+      'role' : IDL.Text,
+    }),
+    'err' : IDL.Text,
+    'locked' : IDL.Record({
+      'message' : IDL.Text,
+      'remainingSeconds' : IDL.Nat,
+    }),
   });
   const PayrollLeaveDeduction = IDL.Record({
     'staffName' : IDL.Text,
@@ -6544,7 +6822,8 @@ export const idlFactory = ({ IDL }) => {
         [AlumniRecord],
         [],
       ),
-    'addAuditLog' : IDL.Func(
+    'addAuditLog' : IDL.Func([IDL.Text, IDL.Text, IDL.Text, IDL.Text], [], []),
+    'addAuditLogMain' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [AuditLog],
         [],
@@ -6875,6 +7154,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Record({ 'skipped' : IDL.Nat, 'sent' : IDL.Nat })],
         [],
       ),
+    'checkPasswordStrength' : IDL.Func(
+        [IDL.Text],
+        [PasswordStrengthResult],
+        ['query'],
+      ),
     'checkPermission' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [IDL.Bool],
@@ -6909,6 +7193,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'createClassTimetable' : IDL.Func([ClassTimetable], [ClassTimetable], []),
+    'createComment' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [BlogComment],
+        [],
+      ),
     'createExamTimetable' : IDL.Func(
         [IDL.Text, IDL.Text, ClassLevel, IDL.Vec(ExamScheduleEntry)],
         [ExamTimetable],
@@ -6940,6 +7229,16 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [OnlineExam],
+        [],
+      ),
+    'createOrUpdateUser' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Bool, IDL.Opt(IDL.Text)],
+        [IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text })],
+        [],
+      ),
+    'createPost' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [BlogPost],
         [],
       ),
     'createSection' : IDL.Func(
@@ -6982,6 +7281,7 @@ export const idlFactory = ({ IDL }) => {
     'deleteCertificateTemplate' : IDL.Func([IDL.Text], [IDL.Bool], []),
     'deleteChapter' : IDL.Func([IDL.Text], [], []),
     'deleteClassTimetable' : IDL.Func([IDL.Text], [IDL.Bool], []),
+    'deleteComment' : IDL.Func([IDL.Text], [IDL.Bool], []),
     'deleteEsslDevice' : IDL.Func(
         [IDL.Text],
         [IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text })],
@@ -7012,6 +7312,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'deletePayment' : IDL.Func([IDL.Text], [], []),
     'deletePickupPoint' : IDL.Func([IDL.Text], [], []),
+    'deletePost' : IDL.Func([IDL.Text, IDL.Text], [IDL.Bool], []),
     'deletePromiseDate' : IDL.Func([IDL.Text], [IDL.Bool], []),
     'deleteRoute' : IDL.Func([IDL.Text], [], []),
     'deleteSection' : IDL.Func(
@@ -7254,9 +7555,27 @@ export const idlFactory = ({ IDL }) => {
         [AttendanceSummaryToday],
         ['query'],
       ),
-    'getAuditLogs' : IDL.Func(
+    'getAuditLogs' : IDL.Func([], [IDL.Vec(AuditLog)], ['query']),
+    'getAuditLogsByAction' : IDL.Func(
+        [IDL.Text],
+        [IDL.Vec(AuditLog)],
+        ['query'],
+      ),
+    'getAuditLogsByUser' : IDL.Func([IDL.Text], [IDL.Vec(AuditLog)], ['query']),
+    'getAuditLogsMain' : IDL.Func(
         [IDL.Opt(IDL.Text), IDL.Nat],
         [IDL.Vec(AuditLog)],
+        ['query'],
+      ),
+    'getAuditLogsPaginated' : IDL.Func(
+        [
+          IDL.Nat,
+          IDL.Nat,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+        ],
+        [PaginatedAuditLogs],
         ['query'],
       ),
     'getAutoCreatedCredentials' : IDL.Func(
@@ -7376,6 +7695,11 @@ export const idlFactory = ({ IDL }) => {
     'getClassTimetables' : IDL.Func(
         [IDL.Opt(IDL.Text)],
         [IDL.Vec(ClassTimetable)],
+        ['query'],
+      ),
+    'getCommentsForPost' : IDL.Func(
+        [IDL.Text],
+        [IDL.Vec(BlogComment)],
         ['query'],
       ),
     'getCredentialByEntityId' : IDL.Func(
@@ -7722,6 +8046,19 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(PayrollRecord)],
         ['query'],
       ),
+    'getLockedAccountsAdmin' : IDL.Func(
+        [IDL.Text],
+        [
+          IDL.Vec(
+            IDL.Record({
+              'username' : IDL.Text,
+              'failedAttempts' : IDL.Nat,
+              'remainingSeconds' : IDL.Nat,
+            })
+          ),
+        ],
+        ['query'],
+      ),
     'getLoginHints' : IDL.Func(
         [],
         [IDL.Vec(IDL.Record({ 'hint' : IDL.Text, 'role' : IDL.Text }))],
@@ -7790,7 +8127,19 @@ export const idlFactory = ({ IDL }) => {
     'getOnlineExams' : IDL.Func([], [IDL.Vec(OnlineExam)], ['query']),
     'getOrCreateActiveSession' : IDL.Func([], [IDL.Opt(AcademicSession)], []),
     'getOverdueBooks' : IDL.Func([], [IDL.Vec(BookIssue)], ['query']),
+    'getPaginatedAuditLogs' : IDL.Func(
+        [
+          IDL.Nat,
+          IDL.Nat,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+        ],
+        [PaginatedAuditLogs],
+        ['query'],
+      ),
     'getPaidLeaveConfig' : IDL.Func([], [PaidLeaveConfig], ['query']),
+    'getPasswordPolicy' : IDL.Func([], [PasswordPolicy], ['query']),
     'getPaymentsByDate' : IDL.Func(
         [IDL.Text],
         [IDL.Vec(FeePayment)],
@@ -7861,6 +8210,7 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(PickupPoint)],
         ['query'],
       ),
+    'getPost' : IDL.Func([IDL.Text], [IDL.Opt(BlogPost)], ['query']),
     'getPreviousSessionBalance' : IDL.Func(
         [IDL.Text, IDL.Text],
         [
@@ -7931,17 +8281,6 @@ export const idlFactory = ({ IDL }) => {
     'getSmartExamTimetables' : IDL.Func(
         [IDL.Opt(IDL.Text)],
         [IDL.Vec(SmartExamTimetable)],
-        ['query'],
-      ),
-    'getSmsGatewayConfig' : IDL.Func(
-        [],
-        [
-          IDL.Record({
-            'messageTemplate' : IDL.Text,
-            'gatewayUrl' : IDL.Text,
-            'apiKey' : IDL.Text,
-          }),
-        ],
         ['query'],
       ),
     'getStaff' : IDL.Func([], [IDL.Vec(Staff)], ['query']),
@@ -8372,9 +8711,15 @@ export const idlFactory = ({ IDL }) => {
         [BookIssue],
         [],
       ),
+    'listComments' : IDL.Func([], [IDL.Vec(BlogComment)], ['query']),
     'listMessageTemplates' : IDL.Func(
         [],
         [IDL.Vec(MessageTemplate)],
+        ['query'],
+      ),
+    'listModerationActions' : IDL.Func(
+        [],
+        [IDL.Vec(ModerationAction)],
         ['query'],
       ),
     'listOverduePromiseDates' : IDL.Func(
@@ -8382,6 +8727,8 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(PromiseDate)],
         ['query'],
       ),
+    'listPosts' : IDL.Func([], [IDL.Vec(BlogPost)], ['query']),
+    'listPostsByAuthor' : IDL.Func([IDL.Text], [IDL.Vec(BlogPost)], ['query']),
     'listPromiseDates' : IDL.Func(
         [IDL.Text],
         [IDL.Vec(PromiseDate)],
@@ -8392,7 +8739,8 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(StaffPayrollRecord)],
         [],
       ),
-    'loginUser' : IDL.Func(
+    'loginUser' : IDL.Func([IDL.Text, IDL.Text], [LoginResult], []),
+    'loginUserMain' : IDL.Func(
         [IDL.Text, IDL.Text],
         [
           IDL.Variant({
@@ -8402,6 +8750,10 @@ export const idlFactory = ({ IDL }) => {
               'role' : IDL.Text,
             }),
             'err' : IDL.Text,
+            'locked' : IDL.Record({
+              'message' : IDL.Text,
+              'remainingSeconds' : IDL.Nat,
+            }),
           }),
         ],
         [],
@@ -8416,6 +8768,10 @@ export const idlFactory = ({ IDL }) => {
               'role' : IDL.Text,
             }),
             'err' : IDL.Text,
+            'locked' : IDL.Record({
+              'message' : IDL.Text,
+              'remainingSeconds' : IDL.Nat,
+            }),
           }),
         ],
         [],
@@ -8476,6 +8832,16 @@ export const idlFactory = ({ IDL }) => {
     'migrateUsernames' : IDL.Func(
         [],
         [IDL.Record({ 'fixed' : IDL.Nat, 'skipped' : IDL.Nat })],
+        [],
+      ),
+    'moderateComment' : IDL.Func(
+        [IDL.Text, ModerationActionType, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Opt(BlogComment)],
+        [],
+      ),
+    'moderatePost' : IDL.Func(
+        [IDL.Text, ModerationActionType, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Opt(BlogPost)],
         [],
       ),
     'postNotice' : IDL.Func(
@@ -8610,6 +8976,11 @@ export const idlFactory = ({ IDL }) => {
     'reschedulePromiseDate' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [IDL.Variant({ 'ok' : PromiseDate, 'err' : IDL.Text })],
+        [],
+      ),
+    'resetAdminPassword' : IDL.Func(
+        [IDL.Text],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
         [],
       ),
     'resetUserPassword' : IDL.Func(
@@ -8793,7 +9164,11 @@ export const idlFactory = ({ IDL }) => {
     'setActiveDevice' : IDL.Func([IDL.Text], [], []),
     'setActiveSession' : IDL.Func([IDL.Text], [], []),
     'setActiveTemplate' : IDL.Func([IDL.Text, IDL.Text], [], []),
-    'setAppUserActive' : IDL.Func([IDL.Text, IDL.Bool], [IDL.Bool], []),
+    'setAppUserActive' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Bool],
+        [IDL.Bool],
+        [],
+      ),
     'setBackgroundAttendance' : IDL.Func([IDL.Bool], [], []),
     'setBusActive' : IDL.Func([IDL.Text, IDL.Bool], [], []),
     'setChapterClassLevel' : IDL.Func([IDL.Text, IDL.Text], [], []),
@@ -8817,7 +9192,6 @@ export const idlFactory = ({ IDL }) => {
     'setPaidLeaveConfig' : IDL.Func([IDL.Float64], [PaidLeaveConfig], []),
     'setSchoolUpiId' : IDL.Func([IDL.Text], [], []),
     'setSchoolWorkingDays' : IDL.Func([IDL.Nat], [IDL.Nat], []),
-    'setSmsGatewayConfig' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [], []),
     'setStudentDiscount' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Nat, IDL.Opt(IDL.Text)],
         [StudentDiscount],
@@ -8879,6 +9253,11 @@ export const idlFactory = ({ IDL }) => {
           ),
         ],
         [IDL.Record({ 'skipped' : IDL.Nat, 'sent' : IDL.Nat })],
+        [],
+      ),
+    'unlockAccountAdmin' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
         [],
       ),
     'updateAlumni' : IDL.Func(
@@ -9033,6 +9412,11 @@ export const idlFactory = ({ IDL }) => {
         [],
         [],
       ),
+    'updatePost' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Opt(BlogPost)],
+        [],
+      ),
     'updatePromiseDateStatus' : IDL.Func(
         [IDL.Text, IDL.Text],
         [IDL.Variant({ 'ok' : PromiseDate, 'err' : IDL.Text })],
@@ -9052,7 +9436,7 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'updateRolePermissions' : IDL.Func(
-        [UserRole, IDL.Vec(ModulePermission)],
+        [IDL.Text, UserRole, IDL.Vec(ModulePermission)],
         [],
         [],
       ),
@@ -9188,11 +9572,6 @@ export const idlFactory = ({ IDL }) => {
     'updateVirtualClass' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Nat, IDL.Bool],
         [],
-        [],
-      ),
-    'upsertAppUser' : IDL.Func(
-        [IDL.Text, IDL.Text, IDL.Text, IDL.Bool],
-        [IDL.Nat],
         [],
       ),
     'verifyUpiPayment' : IDL.Func(
